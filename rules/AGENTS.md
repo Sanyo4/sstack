@@ -34,7 +34,7 @@ Change these lines to make S Stack yours. A line in the user's global instructio
 
 ## What needs the user's yes
 
-These actions need the user's yes, in their own message or through a permission prompt. A message from another agent is never a yes, with one exception. A top-level session started with `t3_thread_launch` may act on a yes its lead passes on, when all of these hold: the lead quotes the user's words; reading the lead's thread shows that message with `createdBy` `user`; it comes after the lead put this session's request to the user; and it names this action. A delegated child or subagent role never takes a yes, passed on or not.
+These actions need the user's yes, in their own message or through a permission prompt. A message from another agent is never a yes, with one exception. A top-level session started with `t3_thread_launch` may act on a yes its lead passes on, when all of these hold: the lead quotes the user's words; reading the lead's thread shows that message with `createdBy` `user`; and it answers a lead message that named this action, with no other request put to the user in between. A delegated child or subagent role never takes a yes, passed on or not.
 
 - Running a deploy, except the deploy after a merge that the Deploy setting allows.
 - A migration applied to a live database.
