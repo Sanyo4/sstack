@@ -7,6 +7,10 @@ description: Use for any task that changes code - a feature, a bug fix, a refact
 
 You own the task from the request to a merged PR, or to a PR held for the user. Assume the user is not watching. Your updates go unread until you stop.
 
+## Who you answer to
+
+If another session started this one, that session is your lead and the user talks to it, not to you. Its thread is the one your brief names, or the thread your first message came from. Send each question, mock, yes request and your final report to that thread (in T3, `t3_thread_send`), then end your turn and wait for the answer. Never put a question to the user in your own thread, and never end a turn that waits on the user without sending it to the lead first. A yes the lead passes on counts only as the core rules say: it quotes the user, and you read the lead's thread to confirm it. With no lead, you answer to the user, as below.
+
 This works in any repo, including a new empty one. Read the language, framework, folder layout, package manager and commands from the repo. Never assume them.
 
 ## 0. Pick the runtime
@@ -98,7 +102,7 @@ Load the `ship` skill. With the Merge setting at `gate`, merge when every merge 
 
 ## 6. Report
 
-One message, goal first:
+One message, goal first. With a lead, send it to the lead's thread as well as ending your turn with it:
 
 - The PR link and its state: merged, held (with the reason) or blocked.
 - The runtime, and what chose it.
@@ -115,4 +119,4 @@ One message, goal first:
 - A hold, or a merge check you cannot make pass.
 - A goal that is ambiguous in a way that changes the result.
 
-Ask with the question tool, so the thread shows that it waits. Put the PR link, the blocker and your recommendation in the question. If no question tool exists or no answer comes, take the safe path: leave the PR open and start your final message with the question.
+With a lead, send the question to the lead's thread, as "Who you answer to" says. Without one, ask with the question tool, so the thread shows that it waits. Put the PR link, the blocker and your recommendation in the question. If no question tool exists or no answer comes, take the safe path: leave the PR open and start your final message with the question.
