@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { unregistered } from './background-wait.mjs';
+import { unregistered, entrypoint } from './background-wait.mjs';
 
 const line = (o) => JSON.stringify(o);
 const started = (id) => line({ type: 'user', message: { role: 'user', content: [{ type: 'tool_result', content: 'x' }] }, toolUseResult: { backgroundTaskId: id } });
@@ -55,4 +55,21 @@ test('a mid-turn message does not end a task; the resume notice does', () => {
 test('a task the hook already named, left running by a second stop, is not named again', () => {
   const named = line({ type: 'system', subtype: 'stop_hook_summary', hookErrors: ['Background task "b5", "b6" is still running. In T3, ...'] });
   assert.deepEqual(unregistered([started('b5'), started('b6'), started('b7'), named]), ['b7']);
+});
+
+test('another hook\'s error that starts the same way names nothing', () => {
+  const other = line({ type: 'system', subtype: 'stop_hook_summary', hookErrors: ['Background task "b8" failed to start'] });
+  assert.deepEqual(unregistered([started('b8'), other]), ['b8']);
+});
+
+test('ids with other characters still end and are named', () => {
+  assert.deepEqual(unregistered([started('a.1'), queued('a.1', 'completed')]), []);
+  const named = line({ type: 'system', subtype: 'stop_hook_summary', hookErrors: ['Background task "a.2" is still running.'] });
+  assert.deepEqual(unregistered([started('a.2'), named]), []);
+});
+
+test('only a T3 session counts, by its latest entrypoint', () => {
+  assert.equal(entrypoint([line({ entrypoint: 't3-code' }), line({ entrypoint: 'sdk-cli' })]), 'sdk-cli');
+  assert.equal(entrypoint([line({ entrypoint: 't3-code' }), 'x']), 't3-code');
+  assert.equal(entrypoint([]), undefined);
 });

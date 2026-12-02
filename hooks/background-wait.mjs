@@ -1,17 +1,18 @@
 #!/usr/bin/env node
-// Stop hook. In T3 Code, a background command does not outlive the turn:
-// when the turn ends, T3 settles the thread and the command is killed, so it never
-// wakes the session. Only a task passed to t3_background_wait keeps the thread working.
-// This hook blocks the first stop while a task this session started is still running
-// and was never passed to t3_background_wait, and names the call to make.
-// Delete this hook once T3 keeps a thread working while a background task runs.
+// Stop hook. In T3 Code, a thread can settle as soon as a turn ends (on its own, for
+// example when its PR merges). Settling closes the Claude session and kills its background
+// commands, so their completion never wakes the agent. T3 holds a settle only for work
+// passed to t3_background_wait; that is upstream's design (pingdotgg/t3code#24610), since an
+// unmarked command is as often a dev server. This hook blocks the first stop while a
+// background command this session started is still running and unmarked, and names the
+// call to make. A command it named once and the agent left running is not named again.
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-const ENDED = /<task-id>([A-Za-z0-9_-]+)<\/task-id>/g;
+const ENDED = /<task-id>([^<]+)<\/task-id>/g;
 const WAIT_TOOL = 'mcp__t3-code__t3_background_wait';
 const LEAD = 'Background task ';
-const QUOTED = /"([A-Za-z0-9_-]+)"/g;
+const QUOTED = /"([^"]+)"/g;
 const STOP_TOOLS = new Set(['TaskStop', 'KillShell', 'KillBash']);
 
 export function unregistered(lines) {
@@ -37,7 +38,9 @@ export function unregistered(lines) {
     if (entry?.type === 'system' && entry.subtype === 'stop_hook_summary') {
       for (const err of entry.hookErrors ?? []) {
         if (typeof err !== 'string' || !err.startsWith(LEAD)) continue;
-        for (const m of err.slice(0, err.indexOf(' is still running')).matchAll(QUOTED)) waited.add(m[1]);
+        const end = err.indexOf(' is still running');
+        if (end < 0) continue;
+        for (const m of err.slice(LEAD.length, end).matchAll(QUOTED)) waited.add(m[1]);
       }
     }
     // The harness records a backgrounded command's id on its own tool result.
@@ -60,6 +63,14 @@ export function unregistered(lines) {
   return [...started].filter((id) => !ended.has(id) && !waited.has(id));
 }
 
+export function entrypoint(lines) {
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const m = lines[i].match(/"entrypoint":"([^"]*)"/);
+    if (m) return m[1];
+  }
+  return undefined;
+}
+
 function main() {
   if (!process.env.T3CODE_THREAD_ID) return;
   let input;
@@ -75,8 +86,8 @@ function main() {
   } catch {
     return;
   }
-  // A claude process started inside a T3 thread inherits the env but has no T3 tools.
-  if (!lines.some((l) => l.includes(WAIT_TOOL))) return;
+  // A claude process started inside a T3 thread inherits the env but is not T3's session.
+  if (entrypoint(lines) !== 't3-code') return;
   const open = unregistered(lines);
   if (open.length === 0) return;
   const ids = open.map((id) => `"${id}"`).join(', ');
@@ -84,7 +95,7 @@ function main() {
     JSON.stringify({
       decision: 'block',
       reason:
-        `${LEAD}${ids} is still running. In T3, ending the turn kills it and nothing wakes you. ` +
+        `${LEAD}${ids} is still running. In T3, the thread can settle when this turn ends, which kills it, and nothing wakes you. ` +
         `If you are waiting on it, call ${WAIT_TOOL} with taskIds [${ids}] now, then end your turn. ` +
         `If you meant to leave it running (a dev server, a watcher), end your turn again.`,
     }),

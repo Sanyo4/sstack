@@ -110,7 +110,7 @@ These catch the common forms of a push to the default branch, a hook skip, an ad
 
 | Rule | Enforced by |
 |---|---|
-| In T3 Code, a session never ends its turn while a background command it started still runs, unless the task ID went to `t3_background_wait` | `hooks/background-wait.mjs` (Stop hook, Claude Code only; tests in `hooks/background-wait.test.mjs`, run with `node --test hooks/`) |
+| In T3 Code, a session never ends its turn while a background command it waits on still runs, unless the task ID went to `t3_background_wait` (T3 settles a thread on its own and kills unmarked commands, by design) | `hooks/background-wait.mjs` (Stop hook, Claude Code only; tests in `hooks/background-wait.test.mjs`, run with `node --test hooks/`) |
 
 ## Credits
 
