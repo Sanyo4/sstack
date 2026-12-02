@@ -21,14 +21,16 @@ Climb as far as the change reaches. Every rung can fail.
 | 4. Check | nothing else broke | the repo's check command, the one CI runs, as a background command |
 | 5. Run it | the real thing works | drive the real surface with the repo's verify skill: UI, CLI or API |
 | 6. See it | the screen is right | screenshots from rung 5, judged with vision against the goal |
-| 7. Evals | model behaviour holds | the repo's eval command |
+| 7. Use it | a person can do the task, and gets it right | walk the whole flow as the user, decide each step from the screen alone, score against the right answers |
+| 8. Evals | model behaviour holds | the repo's eval command |
 
 Which rungs a change needs:
 
 - Rungs 2 to 4, always, when the repo has a check command. A repo with code and no check command gets one first, through the New project flow in the `s-mode` skill. A repo with no code to check (only docs or prompts) has no rungs 2 to 4: say so in `Proof`, and climb rung 5 by running what the change describes.
 - Rungs 5 and 6, when the diff touches anything a user sees.
 - Rung 5, for any change to a CLI or an API.
-- Rung 7, when the diff touches prompts, model calls or the evals themselves. An eval that costs money needs the user's yes first.
+- Rung 7, when the diff adds or changes a flow where a person decides something: a choice, a review, a confirm.
+- Rung 8, when the diff touches prompts, model calls or the evals themselves. An eval that costs money needs the user's yes first.
 - Rung 1, for every fix.
 
 How to drive, what to look at and what counts as right are your call.
@@ -64,6 +66,18 @@ Drive only the data that the verify skill's Data section allows. If that section
 5. A fail goes back to the build. Never judge the same screenshot again to get a pass.
 
 Run the "Before shipping" check from the `design` skill on the real page here.
+
+## Rung 7: use it
+
+Rung 6 asks whether the screen looks right. Rung 7 asks whether a person can do their job with it. A screen can pass rung 6 and still give a person nothing to decide with.
+
+1. Set up the user's real task on the real surface, with data whose right answers you know: a fixture, an answer key, a seeded case. Use a fresh account or test data the verify skill allows.
+2. Walk the whole flow in a browser the session controls, from the first screen to the end state, the way the user would. Do not skip steps by calling the API.
+3. At each point where the person decides something, decide from what the screen shows, before you look at the right answer. Then record one row: the screen, what you chose, why, and the right answer.
+4. Score it: right, wrong, and "couldn't tell from the screen". Every wrong answer and every "couldn't tell" is a finding for the build. Note anything slow, repeated or confusing on the way, such as a default you would accept without reading.
+5. The walker is a judging role (`reviewer`), never the builder, and never sees the code or the answer key until it has decided. Brief it with the user's task in their words, not the design.
+
+Put the table and the score in `Proof`. A flow with any wrong answer, or a "couldn't tell" the design meant to answer, does not pass.
 
 ## Record it
 
