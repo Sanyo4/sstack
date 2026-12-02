@@ -106,6 +106,12 @@ In Claude Code, add deny rules to `~/.claude/settings.json`:
 
 These catch the common forms of a push to the default branch, a hook skip, an admin or auto merge, and a REST merge. They miss others, such as a bare `git push` with the default branch checked out, `git -C <dir> push`, `git commit -n` and a GraphQL merge. Branch protection is the real guard. With `Merge: ready`, add `"Bash(gh pr merge*)"` as well.
 
+## Rules
+
+| Rule | Enforced by |
+|---|---|
+| In T3 Code, a session never ends its turn while a background command it started still runs, unless the task ID went to `t3_background_wait` | `hooks/background-wait.mjs` (Stop hook, Claude Code only; tests in `hooks/background-wait.test.mjs`, run with `node --test hooks/`) |
+
 ## Credits
 
 S Stack builds on [tstack](https://github.com/t3dotgg/tstack) by Theo Browne, pstack by Lauren Tan, and pstack-claude by Michael Denyer, each under the MIT licence. See [NOTICE.md](NOTICE.md).
