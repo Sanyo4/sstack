@@ -30,11 +30,11 @@ It never covers the yes-list in the core rules.
 6. Read the merge checks below, on the latest head.
 7. Merge. When every check passes and nothing holds the PR: `gh pr merge <pr>` with the method the repo's instruction file names, else the one GitHub allows (`--squash` when several are allowed). Read the PR back and confirm GitHub reports it merged. If the repo uses a merge queue, keep the watch on until it merges.
 8. After merge. Sync your other open branches and run their checks again. Run the docs step that the repo's instruction file names. Then deploy as the Deploy setting says:
-   - `auto`: if the merge deploys by itself (a workflow that deploys on a push, a platform that builds the default branch), wait for that deploy. If not, run the deploy command the repo's instruction file names, from the merged default branch. Then check the live service: the deploy status, the logs, and one real request to the changed path. Report a failed deploy at once with its logs. A rollback or a fix to the live service needs the user's yes, unless the platform rolls back by itself. A deploy that applies a migration to a live database also needs the user's yes.
+   - `auto`: if the merge deploys by itself (a workflow that deploys on a push, a platform that builds the default branch), wait for that deploy: one background command that exits when the deploy is live. In T3, pass its task ID to `t3_background_wait` before you end your turn. If not, run the deploy command the repo's instruction file names, from the merged default branch. Then check the live service: the deploy status, the logs, and one real request to the changed path. Report a failed deploy at once with its logs. A rollback or a fix to the live service needs the user's yes, unless the platform rolls back by itself. A deploy that applies a migration to a live database also needs the user's yes.
    - `ask`: do not deploy. Say in the `After merge` section and the report whether the merge deploys, and what needs the user's yes.
 9. Report as the `s-mode` skill's step 6 says.
 
-Stay active from step 1 to step 9. If you end your turn while checks are pending and nothing watches the PR, the work stops, because nobody will prompt you again.
+Stay active from step 1 to step 9. If you end your turn while checks are pending and nothing watches the PR, or while a deploy or other background command is running and, in T3, nothing waits on it with `t3_background_wait`, the work stops, because nobody will prompt you again.
 
 Never use `--admin`, `--no-verify`, auto-merge or any bypass, and never push to the default branch. The one exception is the first commit of an empty repo, in the `s-mode` skill's New project flow.
 
@@ -88,7 +88,7 @@ A hold is not a failure. It means the merge is the user's call.
 10. When the PR is behind its base, sync, push and run the check again.
 11. When an event needs no action, end your turn without a message. Never post "still waiting".
 12. If another PR makes this one obsolete, stop and ask before you close anything.
-13. "Could not read the PR" usually means the GitHub rate limit is used up. Run `gh api rate_limit --jq .resources.graphql`. If `remaining` is near 0, wait for `reset` with one background command. `gh pr view` and `gh pr checks` use GraphQL; the REST limit is separate, so `gh api repos/<owner>/<repo>/pulls/<n>` still works.
+13. "Could not read the PR" usually means the GitHub rate limit is used up. Run `gh api rate_limit --jq .resources.graphql`. If `remaining` is near 0, wait for `reset` with one background command (in T3, passed to `t3_background_wait`). `gh pr view` and `gh pr checks` use GraphQL; the REST limit is separate, so `gh api repos/<owner>/<repo>/pulls/<n>` still works.
 
 ## Several PRs
 
