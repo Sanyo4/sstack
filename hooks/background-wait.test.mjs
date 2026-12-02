@@ -9,6 +9,7 @@ const queued = (id, status) => line({ type: 'queue-operation', operation: 'enque
 const delivered = (id) => line({ type: 'user', message: { role: 'user', content: `<task-notification>\n<task-id>${id}</task-id>\n<status>completed</status>` } });
 const quoted = (text) => line({ type: 'user', message: { role: 'user', content: [{ type: 'tool_result', content: text }] } });
 const WAIT = 'mcp__t3-code__t3_background_wait';
+const prompt = (text) => line({ type: 'user', message: { role: 'user', content: text } });
 
 test('a background command still running and never registered is open', () => {
   assert.deepEqual(unregistered([started('b1')]), ['b1']);
@@ -40,4 +41,18 @@ test('text quoted in a tool result neither starts nor ends a task', () => {
 test('all cases in one transcript', () => {
   const lines = [started('a'), started('b'), started('c'), started('d'), queued('a', 'killed'), call(WAIT, { taskIds: ['b'] }), call('TaskStop', { task_id: 'c' }), 'not json'];
   assert.deepEqual(unregistered(lines), ['d']);
+});
+
+test('a task that ended and was then unregistered stays ended', () => {
+  assert.deepEqual(unregistered([started('b1'), call(WAIT, { taskIds: ['b1'] }), queued('b1', 'completed'), call(WAIT, { taskIds: ['b1'], waiting: false })]), []);
+});
+
+test('a mid-turn message does not end a task; the resume notice does', () => {
+  assert.deepEqual(unregistered([prompt('go'), started('b2'), prompt('Pull request #1 was merged')]), ['b2']);
+  assert.deepEqual(unregistered([prompt('go'), started('b2'), prompt('next'), queued('b2', 'stopped')]), []);
+});
+
+test('a task the hook already named, left running by a second stop, is not named again', () => {
+  const named = line({ type: 'system', subtype: 'stop_hook_summary', hookErrors: ['Background task "b5", "b6" is still running. In T3, ...'] });
+  assert.deepEqual(unregistered([started('b5'), started('b6'), started('b7'), named]), ['b7']);
 });

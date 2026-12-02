@@ -88,7 +88,7 @@ A hold is not a failure. It means the merge is the user's call.
 10. When the PR is behind its base, sync, push and run the check again.
 11. When an event needs no action, end your turn without a message. Never post "still waiting".
 12. If another PR makes this one obsolete, stop and ask before you close anything.
-13. "Could not read the PR" usually means the GitHub rate limit is used up. Run `gh api rate_limit --jq .resources.graphql`. If `remaining` is near 0, wait for `reset` with one background command. `gh pr view` and `gh pr checks` use GraphQL; the REST limit is separate, so `gh api repos/<owner>/<repo>/pulls/<n>` still works.
+13. "Could not read the PR" usually means the GitHub rate limit is used up. Run `gh api rate_limit --jq .resources.graphql`. If `remaining` is near 0, wait for `reset` with one background command (in T3, passed to `t3_background_wait`). `gh pr view` and `gh pr checks` use GraphQL; the REST limit is separate, so `gh api repos/<owner>/<repo>/pulls/<n>` still works.
 
 ## Several PRs
 
