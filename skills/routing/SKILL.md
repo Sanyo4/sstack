@@ -16,6 +16,7 @@ The lead is the main session. It plans, splits, briefs, reviews, verifies and re
 | Reading charts, spreadsheets, diagrams and financial models | builder | either: Opus 5.5, high or Gemini 4 Neon, high |
 | Code review, audit, break-it adversary | reviewer | Gemini 4 Neon, high |
 | Judging screenshots against the intent | reviewer | Opus 5.5, high |
+| Walking a flow as the user and deciding each step from the screen (prove rung 7) | reviewer | Opus 5.5, high |
 | One scoped change with a clear done condition | worker | Sonnet 5.5, high, or Gemini 4 Neon, high when Claude is behind pace |
 | Copywriting: UI copy, docs, PR descriptions, release notes, client drafts | copy | Gemini 4 Neon, high |
 | Research, comparisons, current facts, design patterns | researcher | Gemini 4 Neon, high |

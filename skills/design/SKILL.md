@@ -59,7 +59,7 @@ Use this method for every build or change that touches a UI. The mock comes befo
 6. Show the full page as a mock in the real app frame, that the user can open in a browser. Cite the saved picks it draws on. If the user asked to review the mock, post it and stop as the `s-mode` skill "Stop only for" says. Otherwise post it, and build from it.
 7. A role or another session cannot see this skill. Write steps 1 to 6 into the brief of any role that builds or changes UI, with the rules of this skill that the work touches.
 
-After the build, prove it with the `prove` skill rung 6: screenshots of the real page, judged with vision against the goal and the approved mock.
+After the build, prove it with the `prove` skill rung 6: screenshots of the real page, judged with vision against the goal and the approved mock. When a person decides something on the screen, also climb rung 7: walk the flow as the user and decide each step from the screen alone.
 
 ## Copy a customer reads
 
