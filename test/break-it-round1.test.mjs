@@ -120,7 +120,8 @@ test('F3: an import before the first take of a new kind does not hide the git fl
   s.commit('a spec kind added after init');
   assert.equal(s.run(['session', 'start', 'hub', '--hub']).code, 0);
   assert.equal(s.run(['session', 'start', 'a']).code, 0);
-  assert.equal(s.run(['number', 'import', 'spec', '2', '--for', 'a', '--as', 'hub']).code, 0);
+  // 002 is on main, so it landed: the import is refused (round 3), and the floor still holds.
+  assert.equal(s.run(['number', 'import', 'spec', '2', '--for', 'a', '--as', 'hub']).code, 3);
   assert.equal(s.run(['take', 'spec', '--as', 'a']).out.trim(), '006');
   assert.match(s.run(['status']).out, /next spec: 007/);
 });
