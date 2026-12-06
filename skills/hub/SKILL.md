@@ -17,7 +17,7 @@ Run `sstack status` once, at the start of the task, in the repo.
 - Any other exit, or no such command: the hub is off. Work as the repo and your lead say without it. Ask the lead for every number. Ask the lead before you edit a shared file. Run the full check the way the repo says, one at a time. Merge in the order PRs finish.
 - A repo with no `.sstack/shared.json` has no hub.
 
-Later in the task, when a command fails in a way its message does not explain, run `sstack status` again. If that fails too, the hub is off from then on: ask your lead, as you would without it. A rollback sets `SSTACK_BIN=/usr/bin/false`, which exits 1 with no message, so every session falls back to the lines above, at the start of a task or in the middle of one. `sstack run-check` ran the check only if it printed `sstack: Took check slot`. Then it exits with the check's own code, so a failing check is a failing check. If it exits without that line, the hub did not run the check: run `sstack status`, and if that fails, run the repo's check yourself.
+Later in the task, when a command fails in a way its message does not explain, run `sstack status` again. If that fails too, the hub is off from then on: ask your lead, as you would without it. A rollback sets `SSTACK_BIN=/usr/bin/false`, which exits 1 with no message, so every session falls back to the lines above, at the start of a task or in the middle of one. `sstack run-check` ran the check only if it printed `sstack: Took check slot` (or `Already inside a check slot`). Then it exits with the check's own code, so a failing check is a failing check. If it exits without either line, it did not run the check: run `sstack status`. If that fails, the hub is off: run the repo's check yourself. If it passes, run `sstack run-check` again in the background; it was stopped while waiting for a slot.
 
 ## Register
 
@@ -55,7 +55,7 @@ Never stop another session's check. The next waiter clears a stale slot by itsel
 
 ## The merge queue
 
-One PR per repo holds the merge turn. A PR in the queue belongs to the session that entered it. Another session that names it gets exit 3 with the owner.
+One PR per repo holds the merge turn. A PR in the queue belongs to the session that entered it. Another session's `queue enter`, `wait` or `turn` on it exits 3 with the owner, and its `queue leave` exits 4: that is the lead's call.
 
 1. When the `ship` merge checks pass, run `sstack queue enter --pr <n>`. A PR that is only behind its base enters too: it syncs at its turn. Then run `sstack queue wait --pr <n>` as a background command (in T3, pass its task ID to `t3_background_wait`) and end your turn.
 2. At your turn, fetch. If your branch is behind the default branch, sync it, run `sstack run-check`, push, and read the `ship` merge checks again on the new head.
@@ -69,7 +69,7 @@ A turn with no `sstack` command for 45 minutes moves on. `queue turn` tells you 
 
 - After a pause, fetch, then run `sstack catchup`. It lists the PRs merged since your branch left the default branch that touched your files or areas. Read them, then sync.
 - Run `sstack session pause --note "<why>"` when you stop for a long time. Your claims stand.
-- Run `sstack session done` only when all your PRs have merged or closed. It releases your claims, leaves the queue, voids the numbers you did not use and closes your branches. After it, the tool refuses your commands until you run `sstack session start <name>` again. While any PR is still open, held or blocked, pause instead.
+- Run `sstack session done` only when all your PRs have merged or closed. It releases your claims, leaves the queue, voids the numbers you did not use and closes your branches. After it, the tool refuses your new claims, numbers, queue places and pause until you run `sstack session start <name>` again. While any PR is still open, held or blocked, pause instead.
 
 ## The lead's calls
 
