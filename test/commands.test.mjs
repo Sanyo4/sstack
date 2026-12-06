@@ -19,7 +19,8 @@ test('SSTACK_CHECK_SLOTS overrides the rules file and SSTACK_RULES moves it', as
   const { checkSlots } = await import('../lib/slots.mjs');
   const s = setup(t, { init: false, slots: 4 });
   const saved = { ...process.env };
-  t.after(() => { process.env.SSTACK_RULES = saved.SSTACK_RULES; process.env.SSTACK_CHECK_SLOTS = saved.SSTACK_CHECK_SLOTS; if (!saved.SSTACK_RULES) delete process.env.SSTACK_RULES; if (!saved.SSTACK_CHECK_SLOTS) delete process.env.SSTACK_CHECK_SLOTS; });
+  t.after(() => { for (const k of ['SSTACK_RULES', 'SSTACK_CHECK_SLOTS', 'HOME']) { if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k]; } });
+  process.env.HOME = s.base; // never the real ~/.claude/CLAUDE.md
   process.env.SSTACK_RULES = s.rules;
   delete process.env.SSTACK_CHECK_SLOTS;
   assert.equal(checkSlots(), 4);

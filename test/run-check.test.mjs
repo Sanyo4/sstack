@@ -20,8 +20,8 @@ async function startHolder(t, s, cmd = 'sleep 30') {
 }
 
 test('a clean passing run is recorded, and check-result finds it for that commit only', (t) => {
-  const s = setup(t);
-  let r = s.run(['run-check', '--', 'echo checked']);
+  const s = setup(t, { data: { ...DATA, check: { command: 'echo checked', timeoutMinutes: 45 } } });
+  let r = s.run(['run-check']);
   assert.equal(r.code, 0, r.all);
   assert.match(r.out, /checked/);
   assert.equal(s.run(['check-result']).code, 0);
@@ -34,7 +34,7 @@ test('a clean passing run is recorded, and check-result finds it for that commit
   assert.equal(r.code, 4);
   assert.match(r.err, /No clean, passing full check/);
   s.write('dirty.txt', 'x\n');
-  assert.equal(s.run(['run-check', '--', 'true']).code, 0);
+  assert.equal(s.run(['run-check']).code, 0);
   assert.equal(s.run(['check-result']).code, 4, 'a dirty tree does not count');
 });
 

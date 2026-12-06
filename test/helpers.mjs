@@ -60,7 +60,7 @@ export function setup(t, { data = DATA, init = true, slots = 1 } = {}) {
   for (const k of ['SSTACK_SESSION', 'T3CODE_THREAD_ID', 'SSTACK_SLOT', 'SSTACK_CHECK_SLOTS', 'SSTACK_TEST_HOLD_TX', 'SSTACK_BIN']) delete env[k];
   Object.assign(env, {
     SSTACK_STATE_DIR: stateDir, SSTACK_GH: ghPath, FAKE_GH: ghData, FAKE_GH_LOG: ghLog,
-    SSTACK_RULES: rules, SSTACK_POLL_MS: '100',
+    SSTACK_RULES: rules, SSTACK_POLL_MS: '100', HOME: base, // never the real ~/.claude/CLAUDE.md
     GIT_CONFIG_GLOBAL: gitconfig, GIT_CONFIG_NOSYSTEM: '1',
   });
 
