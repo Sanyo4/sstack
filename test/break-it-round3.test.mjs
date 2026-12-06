@@ -2,7 +2,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
-import { setup } from './helpers.mjs';
+import { mkdirSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { spawn } from 'node:child_process';
+import { setup, DATA } from './helpers.mjs';
 
 test('R3-1: a stacked branch passes after the branch it was built on is squash-merged and deleted', (t) => {
   const s = setup(t);
@@ -171,4 +174,56 @@ test('R3-10: a carried file edited on main after the stack was cut says to rebas
   const r = s.run(['check'], { cwd: b });
   assert.equal(r.code, 4, r.all);
   assert.match(r.all, /rebase onto main/);
+});
+
+test('R3-11: a diff3 conflict style in git config does not break a stacked branch', (t) => {
+  const { s, b } = stackedDecision(t);
+  s.git(['config', 'merge.conflictStyle', 'diff3']);
+  s.run(['take', 'decision'], { cwd: b });
+  s.write('DECISIONS.md', '# Decisions\n\n### D-1 · first\n### D-2 · a\n### D-3 · b\n', b); s.commit('b', b);
+  const r = s.run(['check'], { cwd: b });
+  assert.equal(r.code, 0, r.all);
+});
+
+test('R3-12: a carried decision line changed on main after the stack was cut says to rebase', (t) => {
+  const s = setup(t);
+  const a = s.worktree('feat-a');
+  s.run(['session', 'start', 'alpha'], { cwd: a });
+  s.run(['take', 'decision'], { cwd: a });
+  s.write('DECISIONS.md', '# Decisions\n\n### D-1 · first\n### D-2 · a\n', a); s.commit('a', a);
+  const b = join(s.base, 'wt-feat-b');
+  s.git(['worktree', 'add', '-q', '-b', 'feat-b', b, 'feat-a']);
+  s.run(['session', 'start', 'beta'], { cwd: b });
+  s.write('README.md', 'b\n', b); s.commit('b', b);
+  s.write('DECISIONS.md', '# Decisions\n\n### D-1 · first\n### D-2 · a, revised\n', a); s.commit('a2', a);
+  s.git(['merge', '--squash', 'feat-a']); s.commit('squash feat-a');
+  s.gh({ 'view 5': { number: 5, state: 'MERGED', headRefName: 'feat-a', files: [{ path: 'DECISIONS.md' }] } });
+  s.run(['queue', 'done', '--pr', '5', '--as', 'alpha']);
+  s.git(['worktree', 'remove', '--force', a]); s.git(['branch', '-D', 'feat-a']);
+  const r = s.run(['check'], { cwd: b });
+  assert.equal(r.code, 4, r.all);
+  assert.match(r.all, /rebase onto main/);
+});
+
+test('R3-13: run-check stopped while waiting for the legacy lock never says it took the slot, and records no check', async (t) => {
+  const tmp = mkdtempSync(join(tmpdir(), 'sstack-r3-13-'));
+  t.after(() => rmSync(tmp, { recursive: true, force: true }));
+  const lockDir = join(tmp, 'lock');
+  const s = setup(t, { data: { ...DATA, check: { ...DATA.check, command: 'echo CHECK-RAN', legacyLock: lockDir } } });
+  const holder = spawn('sleep', ['30']);
+  t.after(() => holder.kill());
+  mkdirSync(lockDir); writeFileSync(join(lockDir, 'pid'), `${holder.pid}\n`);
+  const c = s.start(['run-check']);
+  for (let i = 0; i < 50 && !/legacy lock/.test(c.output()); i++) await new Promise((r) => setTimeout(r, 100));
+  c.kill('SIGTERM');
+  const r = await c.done;
+  assert.match(r.all, /Waiting for a check slot/);
+  assert.doesNotMatch(r.all, /Took check slot/);
+  assert.equal(s.sql('SELECT COUNT(*) AS n FROM checks')[0].n, 0);
+});
+
+test('R3-14: status passes with a session name it does not know', (t) => {
+  const s = setup(t);
+  const r = s.run(['status', '--as', 'nobody-by-this-name']);
+  assert.equal(r.code, 0, r.all);
 });

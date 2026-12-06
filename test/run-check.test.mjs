@@ -143,7 +143,7 @@ test('legacy lock: waits while a live pid holds it, keeping the slot', async (t)
   mkdirSync(lock);
   writeFileSync(join(lock, 'pid'), `${holder.pid}\n`);
   const a = s.start(['run-check', '--', 'echo ran']);
-  assert.ok(await waitFor(() => /Waiting for the legacy lock .* held by pid \d+/.test(a.output())), a.output());
+  assert.ok(await waitFor(() => /Waiting for a check slot: the legacy lock .* held by pid \d+/.test(a.output())), a.output());
   await new Promise((r) => setTimeout(r, 500));
   assert.equal(a.exitCode, null, 'run-check ran while a live pid held the legacy lock');
   assert.equal(s.sql('SELECT COUNT(*) AS c FROM slots')[0].c, 1, 'the slot is kept while waiting');
