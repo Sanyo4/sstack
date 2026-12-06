@@ -119,3 +119,56 @@ test('R3-7: after a squash merge, the same decision line added at another place 
   assert.equal(r.code, 4, r.all);
   assert.match(r.all, /alpha/);
 });
+
+// feat-a takes and adds D-2; feat-b is cut from feat-a; feat-a is squash-merged, queue done, deleted.
+function stackedDecision(t) {
+  const s = setup(t);
+  const a = s.worktree('feat-a');
+  s.run(['session', 'start', 'alpha'], { cwd: a });
+  s.run(['take', 'decision'], { cwd: a });
+  s.write('DECISIONS.md', '# Decisions\n\n### D-1 · first\n### D-2 · a\n', a); s.commit('a', a);
+  const b = join(s.base, 'wt-feat-b');
+  s.git(['worktree', 'add', '-q', '-b', 'feat-b', b, 'feat-a']);
+  s.run(['session', 'start', 'beta'], { cwd: b });
+  s.git(['merge', '--squash', 'feat-a']); s.commit('squash feat-a');
+  s.gh({ 'view 5': { number: 5, state: 'MERGED', headRefName: 'feat-a', files: [{ path: 'DECISIONS.md' }] } });
+  assert.equal(s.run(['queue', 'done', '--pr', '5', '--as', 'alpha']).code, 0);
+  s.git(['worktree', 'remove', '--force', a]); s.git(['branch', '-D', 'feat-a']);
+  return { s, b };
+}
+
+test('R3-8: a stacked branch that adds the next decision after a carried, landed one passes', (t) => {
+  const { s, b } = stackedDecision(t);
+  s.run(['take', 'decision'], { cwd: b });
+  s.write('DECISIONS.md', '# Decisions\n\n### D-1 · first\n### D-2 · a\n### D-3 · b\n', b); s.commit('b', b);
+  const r = s.run(['check'], { cwd: b });
+  assert.equal(r.code, 0, r.all);
+});
+
+test('R3-9: a stacked branch still passes after main lands another decision at the end of the file', (t) => {
+  const { s, b } = stackedDecision(t);
+  s.write('README.md', 'b\n', b); s.commit('b', b);
+  s.write('DECISIONS.md', '# Decisions\n\n### D-1 · first\n### D-2 · a\n### D-3 · other\n'); s.commit('D-3 on main');
+  const r = s.run(['check'], { cwd: b });
+  assert.equal(r.code, 0, r.all);
+});
+
+test('R3-10: a carried file edited on main after the stack was cut says to rebase', (t) => {
+  const s = setup(t);
+  const a = s.worktree('feat-a');
+  s.run(['session', 'start', 'alpha'], { cwd: a });
+  s.run(['take', 'migration'], { cwd: a });
+  s.write('db/0002_a.sql', 'select 2;\n', a); s.commit('a', a);
+  const b = join(s.base, 'wt-feat-b');
+  s.git(['worktree', 'add', '-q', '-b', 'feat-b', b, 'feat-a']);
+  s.run(['session', 'start', 'beta'], { cwd: b });
+  s.write('README.md', 'b\n', b); s.commit('b', b);
+  s.write('db/0002_a.sql', 'select 22;\n', a); s.commit('a2', a);
+  s.git(['merge', '--squash', 'feat-a']); s.commit('squash feat-a');
+  s.gh({ 'view 5': { number: 5, state: 'MERGED', headRefName: 'feat-a', files: [{ path: 'db/0002_a.sql' }] } });
+  s.run(['queue', 'done', '--pr', '5', '--as', 'alpha']);
+  s.git(['worktree', 'remove', '--force', a]); s.git(['branch', '-D', 'feat-a']);
+  const r = s.run(['check'], { cwd: b });
+  assert.equal(r.code, 4, r.all);
+  assert.match(r.all, /rebase onto main/);
+});
