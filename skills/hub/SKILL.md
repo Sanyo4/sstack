@@ -55,7 +55,7 @@ Never stop another session's check. The next waiter clears a stale slot by itsel
 
 ## The merge queue
 
-One PR per repo holds the merge turn.
+One PR per repo holds the merge turn. A PR in the queue belongs to the session that entered it. Another session that names it gets exit 3 with the owner.
 
 1. When the `ship` merge checks pass, run `sstack queue enter --pr <n>`. A PR that is only behind its base enters too: it syncs at its turn. Then run `sstack queue wait --pr <n>` as a background command (in T3, pass its task ID to `t3_background_wait`) and end your turn.
 2. At your turn, fetch. If your branch is behind the default branch, sync it, run `sstack run-check`, push, and read the `ship` merge checks again on the new head.
@@ -78,6 +78,7 @@ Only the hub session, or a session's own lead, may run these:
 - `sstack grant <area> --to <session> --note "<who merges first>"` lets a second session hold a `one` area.
 - `sstack queue order --pr <n> --after <m>` makes PR n wait until PR m merges or leaves the queue. It works on a PR already in the queue. Before that, tell the session to enter with `sstack queue enter --pr <n> --after <m>`.
 - `sstack release <area> --session <name> --reason "<why>"` ends another session's claim when its holder is gone. It touches no branch or worktree.
+- `sstack queue leave --pr <n>` takes another session's PR out of the queue when its session is gone.
 - `sstack take <kind> --for <session>` takes a number for a session that cannot reach the tool, such as one on another machine.
 - `sstack number import <kind> <n> --for <session>` records a number given out by hand.
 

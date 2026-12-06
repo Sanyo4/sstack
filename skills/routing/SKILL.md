@@ -82,7 +82,7 @@ A whole task (a feature, a fix that ships its own PR, or a task handed to anothe
 15. Never ask a model to write out its reasoning in the reply. Ask for conclusions and evidence.
 16. A keep-going instruction never overrides the yes-list in the core rules.
 17. Never dispatch a repo's code to a vendor the task may not use.
-18. In a repo where the hub is on, `sstack grant`, `sstack queue order`, `sstack release --session`, `sstack take --for` and `sstack number import` are the lead's calls, as the `hub` skill says. Every brief that runs the full check names `"${SSTACK_BIN:-$HOME/.sstack/bin/sstack}" run-check` for it, and the repo's own check command as the fallback.
+18. In a repo where the hub is on, `sstack grant`, `sstack queue order`, `sstack release --session`, `sstack take --for`, `sstack number import` and `sstack queue leave` for another session's PR are the lead's calls, as the `hub` skill says. Every brief that runs the full check names `"${SSTACK_BIN:-$HOME/.sstack/bin/sstack}" run-check` for it, and the repo's own check command as the fallback.
 
 ## Keeping it current
 
