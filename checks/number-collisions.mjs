@@ -124,17 +124,22 @@ function inTree(kinds, reader) {
   return lines;
 }
 
+// Every open PR, 100 per page, until a short page.
 function ghJson(repo) {
   const gh = process.env.SSTACK_GH || 'gh';
-  let out;
-  try {
-    out = execFileSync(gh, ['api', `repos/${repo}/pulls?state=open&per_page=100`], { encoding: 'utf8', maxBuffer: 64 << 20 });
-  } catch (e) {
-    throw new Error(`${gh} api failed: ${String(e.stderr || e.message).trim()}`);
+  const all = [];
+  for (let page = 1; ; page++) {
+    let out;
+    try {
+      out = execFileSync(gh, ['api', `repos/${repo}/pulls?state=open&per_page=100&page=${page}`], { encoding: 'utf8', maxBuffer: 64 << 20 });
+    } catch (e) {
+      throw new Error(`${gh} api failed: ${String(e.stderr || e.message).trim()}`);
+    }
+    const list = JSON.parse(out);
+    if (!Array.isArray(list)) die('the open-PR list was not an array');
+    all.push(...list);
+    if (list.length < 100) return all;
   }
-  const list = JSON.parse(out);
-  if (!Array.isArray(list)) die('the open-PR list was not an array');
-  return list;
 }
 
 function fetchRev(root, specs) {

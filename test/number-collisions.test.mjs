@@ -171,3 +171,22 @@ test('open PRs: a number only on an old head, below main\'s highest, does not fa
   });
   assert.equal(f.check().status, 0);
 });
+
+test('open PRs: a collision on the second page of open PRs is found', () => {
+  const f = fixture({
+    mainFiles: {},
+    current: { number: 10, ref: 'cur', files: { 'db/0002_cur.sql': '' } },
+    prs: [{ number: 11, ref: 'other', files: { 'db/0002_other.sql': '' } }],
+  });
+  // Page 1: 100 PRs stacked on this one (skipped without a fetch). Page 2: the real list.
+  const pulls = JSON.parse(fs.readFileSync(path.join(path.dirname(f.work), 'pulls.json'), 'utf8'));
+  const filler = Array.from({ length: 100 }, (_, i) => ({ number: 1000 + i, base: { ref: 'cur' }, head: { ref: `f${i}`, sha: 'x' } }));
+  const dir = path.dirname(f.work);
+  fs.writeFileSync(path.join(dir, 'page1.json'), JSON.stringify(filler));
+  fs.writeFileSync(path.join(dir, 'page2.json'), JSON.stringify(pulls));
+  const gh = path.join(dir, 'paged-gh.sh');
+  fs.writeFileSync(gh, `#!/bin/sh\ncase "$2" in *page=1) cat "${dir}/page1.json" ;; *page=2) cat "${dir}/page2.json" ;; *) echo '[]' ;; esac\n`, { mode: 0o755 });
+  const r = run(['--root', f.work, '--open-prs', '--pr', '10', '--repo', 'o/r'], { env: { SSTACK_GH: gh } });
+  assert.equal(r.status, 4, r.stderr);
+  assert.match(r.stderr, /PR #11/);
+});
