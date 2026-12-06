@@ -11,7 +11,7 @@ Change these lines to make S Stack yours. A line in the user's global instructio
 - Runtime: `ask`. Ask once per task, offering Claude Code first, then Antigravity. Or name one runtime to always use.
 - Vendors: `claude`, `antigravity`. Send a repo's code only to these vendors. A repo's instruction file can remove a vendor, never add one.
 - Mobbin: `use` when the session lists the Mobbin tools.
-- Check slots: 1. At most this many full test runs at once on this machine. `sstack run-check` reads this line and enforces it.
+- Check slots: 1. At most this many full test runs at once on this machine. `sstack run-check` reads this line, or the one in `~/.claude/CLAUDE.md` when that file has it, and enforces it.
 
 ## Working style
 

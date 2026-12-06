@@ -30,7 +30,7 @@ Write two lines before any tool call that changes a file:
 
 If the goal is unclear in a way that changes the result, ask one question. Otherwise state your assumption and go.
 
-In a repo with `.sstack/shared.json`, check whether the hub is on, as the `hub` skill says. When it is on, branch first, then run `sstack session start`. Claim each area when you start editing that part.
+In a repo with `.sstack/shared.json`, check whether the hub is on, as the `hub` skill says. When it is on, branch first, then run `sstack session start <name>`, with the session name your brief gives, or your branch name. Claim each area when you start editing that part.
 
 ## 2. Pick a flow
 
