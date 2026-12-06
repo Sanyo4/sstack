@@ -1,0 +1,5 @@
+#!/bin/sh
+# sstack check: exit 3 (a clash) or 4 (a rule broken) stops the push. No tool, exit 2 (no hub here) and exit 1 (the tool broke) pass. SSTACK_BIN=/usr/bin/false turns it off.
+"${SSTACK_BIN:-$HOME/.sstack/bin/sstack}" check --push; code=$?
+case $code in 3|4) exit "$code" ;; 1) [ "$SSTACK_BIN" = /usr/bin/false ] || echo "sstack: the check broke (exit 1); push allowed." >&2 ;; esac
+exit 0
