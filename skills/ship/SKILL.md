@@ -28,7 +28,7 @@ It never covers the yes-list in the core rules.
 4. File. Push and open a real PR, not a draft. Follow `pr.md` in this folder.
 5. Watch. Follow "Watching" below. Fix real findings and failed checks. A fix that changes behaviour goes back through steps 2 and 3 for the changed code.
 6. Read the merge checks below, on the latest head.
-7. Merge. When the hub is on, enter the hub's merge queue first and merge at your turn, as the `hub` skill says. When every check passes and nothing holds the PR: `gh pr merge <pr>` with the method the repo's instruction file names, else the one GitHub allows (`--squash` when several are allowed). Read the PR back and confirm GitHub reports it merged. If the repo uses a merge queue, keep the watch on until it merges.
+7. Merge. When the hub is on, enter the hub's merge queue when the merge checks pass, wait for your turn, then sync and read them again on the new head, as the `hub` skill says. A new head needs its own `Proof`, and a break-it round on the overlap when the new base commits touch the PR's files. `sstack queue turn --pr <pr>` must exit 0 just before the merge. When every check passes and nothing holds the PR: `gh pr merge <pr>` with the method the repo's instruction file names, else the one GitHub allows (`--squash` when several are allowed). Read the PR back and confirm GitHub reports it merged. If the repo uses a merge queue, keep the watch on until it merges.
 8. After merge. When the hub is on, run `sstack queue done --pr <pr>` and put the sessions it lists in the report; each other branch syncs at its own turn. When it is off, sync your other open branches and run their checks again. Run the docs step that the repo's instruction file names. Then deploy as the Deploy setting says:
    - `auto`: if the merge deploys by itself (a workflow that deploys on a push, a platform that builds the default branch), wait for that deploy: one background command that exits when the deploy is live. In T3, pass its task ID to `t3_background_wait` before you end your turn. If not, run the deploy command the repo's instruction file names, from the merged default branch. Then check the live service: the deploy status, the logs, and one real request to the changed path. Report a failed deploy at once with its logs. A rollback or a fix to the live service needs the user's yes, unless the platform rolls back by itself. A deploy that applies a migration to a live database also needs the user's yes.
    - `ask`: do not deploy. Say in the `After merge` section and the report whether the merge deploys, and what needs the user's yes.
@@ -53,10 +53,10 @@ All of these hold on the latest head (`headRefOid`):
 2. The body's `Proof` section shows rungs 2 to 4 of the `prove` skill passed on this head. With no check command on the head there are no rungs 2 to 4, and `Proof` says so. Its `Review` section shows a break-it round with no open blocker or should. When the diff adds, changes or removes the check command, or a script or make file it runs, `Review` holds a check change verdict of `ok`.
 3. Every check on the head has finished and none failed. Skipped and neutral count as passed.
 4. No review asks for changes and no review thread is unresolved.
-5. GitHub reports the PR mergeable and not behind its base.
+5. GitHub reports the PR mergeable and not behind its base. When the hub is on, a PR that is only behind enters the queue anyway and syncs at its turn.
 6. The body uses only the headings `pr.md` sets, in its order, and is 40 lines or fewer.
 7. Nothing holds it.
-8. When the hub is on: `sstack check` passes, `sstack check-result --sha <headRefOid>` exits 0, and `sstack queue turn --pr <pr>` exits 0, read just before the merge.
+8. When the hub is on: `sstack check` passes, and `sstack check-result --sha <headRefOid>` exits 0.
 
 ### Holds
 
@@ -86,7 +86,7 @@ A hold is not a failure. It means the merge is the user's call.
 7. Check every bot finding against the source before you change code. A real one is fixed through the `general-fix` skill. A false one gets a written reason, posted as `pr.md` "Comments" says, and is resolved.
 8. Tell a repo failure from an infrastructure flake. Re-run a flake once.
 9. Keep the PR the size the goal needs. Decline tests and guards the goal does not need, with a written reason. Prefer the fix that deletes or narrows code. A path of the same invariant is never "not needed".
-10. When the PR is behind its base, sync, push and run the check again.
+10. When the PR is behind its base, sync, push and run the check again. When the hub is on, it syncs at its queue turn instead.
 11. When an event needs no action, end your turn without a message. Never post "still waiting".
 12. If another PR makes this one obsolete, stop and ask before you close anything.
 13. "Could not read the PR" usually means the GitHub rate limit is used up. Run `gh api rate_limit --jq .resources.graphql`. If `remaining` is near 0, wait for `reset` with one background command (in T3, passed to `t3_background_wait`). `gh pr view` and `gh pr checks` use GraphQL; the REST limit is separate, so `gh api repos/<owner>/<repo>/pulls/<n>` still works.

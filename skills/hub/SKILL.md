@@ -17,11 +17,13 @@ Run `sstack status` once, at the start of the task, in the repo.
 - Any other exit, or no such command: the hub is off. Work as the repo and your lead say without it. Ask the lead for every number. Ask the lead before you edit a shared file. Run the full check the way the repo says, one at a time. Merge in the order PRs finish.
 - A repo with no `.sstack/shared.json` has no hub.
 
-When a command exits 2 later in the task, the hub is off from then on. Ask your lead, as you would without it. A rollback sets `SSTACK_BIN=/usr/bin/false`, so `sstack status` fails and every session falls back to the lines above.
+Later in the task, exit 3 and exit 4 are answers (see Exit codes). Any other failing exit means the hub is off from then on, unless its message names a usage mistake you can fix. Ask your lead, as you would without it. A rollback sets `SSTACK_BIN=/usr/bin/false`, which exits 1 with no message, so every session falls back to the lines above, at the start of a task or in the middle of one.
 
 ## Register
 
-Run `sstack session start <name> --lead <lead thread>` first, from your worktree. Use the session name your brief gives; without one, use your branch name. In T3 the tool reads your own thread from `T3CODE_THREAD_ID`. Run it again to resume after a pause.
+Branch first. Then run `sstack session start <name> [--lead <lead thread>]` from your worktree. Use the session name your brief gives; without one, use your branch name. Run it again to resume after a pause.
+
+The tool knows who is calling from your branch, and in T3 from your thread (`T3CODE_THREAD_ID`). On the default branch outside T3 it cannot tell. There, set `SSTACK_SESSION=<name>` or pass `--as <name>` on each command.
 
 Roles do not claim, take numbers or push. The session that owns the branch does. A role runs `sstack run-check` only when its brief names it.
 
@@ -55,8 +57,8 @@ Never stop another session's check. The next waiter clears a stale slot by itsel
 
 One PR per repo holds the merge turn.
 
-1. When every other merge check passes, run `sstack queue enter --pr <n>`. Then run `sstack queue wait --pr <n>` as a background command (in T3, pass its task ID to `t3_background_wait`) and end your turn.
-2. At your turn, fetch. If your branch is behind the default branch, sync it, run `sstack run-check`, push and wait for the PR's checks.
+1. When the `ship` merge checks pass, run `sstack queue enter --pr <n>`. A PR that is only behind its base enters too: it syncs at its turn. Then run `sstack queue wait --pr <n>` as a background command (in T3, pass its task ID to `t3_background_wait`) and end your turn.
+2. At your turn, fetch. If your branch is behind the default branch, sync it, run `sstack run-check`, push, and read the `ship` merge checks again on the new head.
 3. Just before you merge, `sstack queue turn --pr <n>` must exit 0. Exit 3 names the PR that has the turn. Run `queue wait` again.
 4. Merge. Then run `sstack queue done --pr <n>`. It releases your claims, marks your numbers landed and hands the turn on. Put the sessions it lists in your final report. Their branches touch the files you merged.
 5. If you cannot finish your turn (a check fails, a hold, a question for the user), run `sstack queue leave --pr <n>` first. Enter again when you are ready.
@@ -74,12 +76,12 @@ A turn with no `sstack` command for 45 minutes moves on. `queue turn` tells you 
 Only the hub session, or a session's own lead, may run these:
 
 - `sstack grant <area> --to <session> --note "<who merges first>"` lets a second session hold a `one` area.
-- `sstack queue order --pr <n> --after <m>` makes PR n wait until PR m merges or leaves the queue.
+- `sstack queue order --pr <n> --after <m>` makes PR n wait until PR m merges or leaves the queue. It works on a PR already in the queue. Before that, tell the session to enter with `sstack queue enter --pr <n> --after <m>`.
 - `sstack release <area> --session <name> --reason "<why>"` ends another session's claim when its holder is gone. It touches no branch or worktree.
 - `sstack take <kind> --for <session>` takes a number for a session that cannot reach the tool, such as one on another machine.
 - `sstack number import <kind> <n> --for <session>` records a number given out by hand.
 
-The lead registers with `sstack session start hub --hub`. It answers an exit 3 text with `grant` or `queue order`. It reads `sstack status` when the user asks where things stand. It hands out no numbers, keeps no file map and sends no "rebase now" messages.
+The lead registers with `sstack session start hub --hub`, and outside T3 passes `--as hub` on each command. It answers an exit 3 text with `grant`, and with a merge order when the order matters. It reads `sstack status` when the user asks where things stand. It hands out no numbers, keeps no file map and sends no "rebase now" messages.
 
 ## Exit codes
 
