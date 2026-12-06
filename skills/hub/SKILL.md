@@ -32,7 +32,7 @@ Roles do not claim, take numbers or push. The session that owns the branch does.
 An area is a named set of shared paths in `.sstack/shared.json` on the default branch. A `one` area has one holder at a time. A `many` area takes any number of holders. The tool tells each holder about the others and prints how to resolve a conflict.
 
 - Before you edit a file in an area, run `sstack claim <area or path> --note "<what you change>"`. Claim when you start that part, not at the start of the task.
-- Exit 0: the area is yours until your branch merges or closes. Read any line it prints about another branch.
+- Exit 0: the area is yours until your branch merges or closes. Read any line it prints about another branch. A merged branch takes no new claim or number: new work needs a new branch.
 - Exit 3: another session holds it, and nothing was claimed. Send the printed text to your lead as it is. Work on another part until the lead answers.
 - `sstack who <path or area>` shows the holders and every open branch that changes it.
 - `sstack release <area>` gives an area back when you drop that part.
@@ -69,7 +69,7 @@ A turn with no `sstack` command for 45 minutes moves on. `queue turn` tells you 
 
 - After a pause, fetch, then run `sstack catchup`. It lists the PRs merged since your branch left the default branch that touched your files or areas. Read them, then sync.
 - Run `sstack session pause --note "<why>"` when you stop for a long time. Your claims stand.
-- Run `sstack session done` only when all your PRs have merged or closed. It releases your claims, leaves the queue and voids the numbers you did not use. While any PR is still open, held or blocked, pause instead.
+- Run `sstack session done` only when all your PRs have merged or closed. It releases your claims, leaves the queue, voids the numbers you did not use and closes your branches. After it, the tool refuses your commands until you run `sstack session start <name>` again. While any PR is still open, held or blocked, pause instead.
 
 ## The lead's calls
 
