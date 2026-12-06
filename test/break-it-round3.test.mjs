@@ -83,3 +83,39 @@ test('R3-5: a PR in the queue belongs to the session that entered it', (t) => {
   assert.equal(s.sql("SELECT pr FROM branches WHERE branch = 'feat-b'")[0].pr, null);
   assert.equal(s.sql("SELECT state FROM queue WHERE pr = 5")[0].state, 'turn');
 });
+
+test('R3-6: after a squash merge, a branch off main with the same file name but other content still fails', (t) => {
+  const s = setup(t);
+  const a = s.worktree('feat-a');
+  const c = s.worktree('feat-c');
+  s.run(['session', 'start', 'alpha'], { cwd: a });
+  s.run(['session', 'start', 'gamma'], { cwd: c });
+  s.run(['take', 'migration'], { cwd: a });
+  s.write('db/0002_users.sql', 'create table users(id int);\n', a); s.commit('a', a);
+  s.write('db/0002_users.sql', 'drop table accounts;\n', c); s.commit('c', c);
+  s.git(['merge', '--squash', 'feat-a']); s.commit('squash feat-a');
+  s.gh({ 'view 5': { number: 5, state: 'MERGED', headRefName: 'feat-a', files: [{ path: 'db/0002_users.sql' }] } });
+  s.run(['queue', 'done', '--pr', '5', '--as', 'alpha']);
+  s.git(['worktree', 'remove', '--force', a]); s.git(['branch', '-D', 'feat-a']);
+  const r = s.run(['check'], { cwd: c });
+  assert.equal(r.code, 4, r.all);
+  assert.match(r.all, /alpha/);
+});
+
+test('R3-7: after a squash merge, the same decision line added at another place still fails', (t) => {
+  const s = setup(t);
+  s.write('DECISIONS.md', '# Decisions\n\nintro\n\n### D-1 · first\nbody1\nbody2\nbody3\nbody4\n'); s.commit('body');
+  const a = s.worktree('feat-a');
+  const c = s.worktree('feat-c');
+  s.run(['session', 'start', 'alpha'], { cwd: a });
+  s.run(['session', 'start', 'gamma'], { cwd: c });
+  s.run(['take', 'decision'], { cwd: a });
+  s.write('DECISIONS.md', '# Decisions\n\nintro\n\n### D-1 · first\nbody1\nbody2\nbody3\nbody4\n### D-2 · pick X\n', a); s.commit('a', a);
+  s.write('DECISIONS.md', '# Decisions\n### D-2 · pick X\n\nintro\n\n### D-1 · first\nbody1\nbody2\nbody3\nbody4\n', c); s.commit('c', c);
+  s.git(['merge', '--squash', 'feat-a']); s.commit('squash feat-a');
+  s.gh({ 'view 5': { number: 5, state: 'MERGED', headRefName: 'feat-a', files: [{ path: 'DECISIONS.md' }] } });
+  s.run(['queue', 'done', '--pr', '5', '--as', 'alpha']);
+  const r = s.run(['check'], { cwd: c });
+  assert.equal(r.code, 4, r.all);
+  assert.match(r.all, /alpha/);
+});
