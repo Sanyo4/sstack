@@ -73,14 +73,18 @@ test('bad args print the usage line and exit 1', () => {
 });
 
 // Open-PR fixture. A bare origin holds main and every PR head. `work` is the checkout of the current PR.
-function fixture({ earlyFiles = {}, mainFiles, current, prs }) {
+// PR options: base, from, forkAt, headRef (what the API says, if not the branch name), headRepo (a fork),
+// badSha (the API sha is not fetchable), pullFiles (refs/pull/N/head holds a commit with these files),
+// rename [from, to] (a last commit on the head, after other PRs were cut from it).
+// Fixture options: config, mainLater (files that land on main after `work` was checked out).
+function fixture({ config = CONFIG, earlyFiles = {}, mainFiles, mainLater, current, prs }) {
   const base = mk();
   const origin = path.join(base, 'origin.git');
   const seed = path.join(base, 'seed');
   const work = path.join(base, 'work');
   git(base, 'init', '--bare', '-b', 'main', origin);
   git(base, 'clone', origin, seed);
-  put(seed, { '.sstack/shared.json': JSON.stringify(CONFIG), 'db/0001_init.sql': '', ...earlyFiles });
+  put(seed, { '.sstack/shared.json': JSON.stringify(config), 'db/0001_init.sql': '', ...earlyFiles });
   git(seed, 'checkout', '-b', 'main');
   git(seed, 'add', '-A');
   git(seed, 'commit', '-m', 'early');
@@ -91,6 +95,11 @@ function fixture({ earlyFiles = {}, mainFiles, current, prs }) {
   git(seed, 'push', 'origin', 'main');
   const mainSha = git(seed, 'rev-parse', 'HEAD');
 
+  const apiPr = (pr, sha) => ({
+    number: pr.number,
+    base: { ref: pr.base ?? 'main', ...(pr.headRepo ? { repo: { full_name: 'o/r' } } : {}) },
+    head: { ref: pr.headRef ?? pr.ref, sha, ...(pr.headRepo ? { repo: { full_name: pr.headRepo } } : {}) },
+  });
   const api = [];
   for (const pr of prs) {
     git(seed, 'checkout', '-q', pr.from ?? 'main');
@@ -100,12 +109,35 @@ function fixture({ earlyFiles = {}, mainFiles, current, prs }) {
     git(seed, 'add', '-A');
     git(seed, 'commit', '-m', pr.ref);
     git(seed, 'push', 'origin', pr.ref);
-    api.push({ number: pr.number, base: { ref: pr.base ?? 'main' }, head: { ref: pr.ref, sha: git(seed, 'rev-parse', 'HEAD') } });
+    const sha = git(seed, 'rev-parse', 'HEAD');
+    if (pr.pullFiles) {
+      git(seed, 'checkout', '-q', '-b', `pull${pr.number}`, `${pr.ref}~1`);
+      put(seed, pr.pullFiles);
+      git(seed, 'add', '-A');
+      git(seed, 'commit', '-m', `pull ${pr.number}`);
+      git(seed, 'push', 'origin', `pull${pr.number}:refs/pull/${pr.number}/head`);
+    }
+    api.push(apiPr(pr, pr.badSha ? '1'.repeat(40) : sha));
   }
+  prs.forEach((pr, i) => {
+    if (!pr.rename) return;
+    git(seed, 'checkout', '-q', pr.ref);
+    git(seed, 'mv', ...pr.rename);
+    git(seed, 'commit', '-m', `rename on ${pr.ref}`);
+    git(seed, 'push', 'origin', pr.ref);
+    api[i] = apiPr(pr, git(seed, 'rev-parse', 'HEAD'));
+  });
   git(base, 'clone', origin, work);
-  git(work, 'checkout', '-q', '-b', current.ref);
+  git(work, 'checkout', '-q', '-b', current.ref, ...(current.base ? [`origin/${current.base}`] : []));
   put(work, current.files);
-  api.push({ number: current.number, base: { ref: 'main' }, head: { ref: current.ref, sha: 'unused' } });
+  api.push(apiPr(current, 'unused'));
+  if (mainLater) {
+    git(seed, 'checkout', '-q', 'main');
+    put(seed, mainLater);
+    git(seed, 'add', '-A');
+    git(seed, 'commit', '-m', 'main moved');
+    git(seed, 'push', 'origin', 'main');
+  }
 
   const json = path.join(base, 'pulls.json');
   fs.writeFileSync(json, JSON.stringify(api));
@@ -189,4 +221,121 @@ test('open PRs: a collision on the second page of open PRs is found', () => {
   const r = run(['--root', f.work, '--open-prs', '--pr', '10', '--repo', 'o/r'], { env: { SSTACK_GH: gh } });
   assert.equal(r.status, 4, r.stderr);
   assert.match(r.stderr, /PR #11/);
+});
+
+// ---- break-it round 1 ----
+
+test('B1: a fork PR whose head branch is named like the base is not stacked', () => {
+  const f = fixture({
+    mainFiles: {},
+    current: { number: 10, ref: 'feat', files: { 'db/0002_feat.sql': '' } },
+    prs: [{ number: 20, ref: 'fork-main', headRef: 'main', headRepo: 'alice/r', files: { 'db/0002_fork.sql': '' } }],
+  });
+  const r = f.check();
+  assert.equal(r.status, 4, r.stderr);
+  assert.match(r.stderr, /PR #20/);
+  // and the other way: this PR is the fork, with head branch "main"
+  const g = fixture({
+    mainFiles: {},
+    current: { number: 10, ref: 'mine', headRef: 'main', headRepo: 'alice/r', files: { 'db/0002_mine.sql': '' } },
+    prs: [{ number: 11, ref: 'other', files: { 'db/0002_other.sql': '' } }],
+  });
+  const r2 = g.check();
+  assert.equal(r2.status, 4, r2.stderr);
+  assert.match(r2.stderr, /PR #11/);
+});
+
+test('B2: a PR that collides with a PR already merged to the base fails on an old checkout', () => {
+  const f = fixture({
+    mainFiles: {},
+    mainLater: { 'db/0002_pr9.sql': '' },
+    current: { number: 10, ref: 'cur', files: { 'db/0002_pr10.sql': '' } },
+    prs: [],
+  });
+  assert.equal(run(['--root', f.work]).status, 0, 'in-tree mode cannot see it');
+  const r = f.check();
+  assert.equal(r.status, 4, r.stderr);
+  assert.match(r.stderr, /db\/0002_pr9\.sql/);
+  assert.match(r.stderr, /db\/0002_pr10\.sql/);
+  assert.match(r.stderr, /moved/);
+});
+
+test('B3: a non-ASCII file name on another head is still read', () => {
+  const config = { version: 1, numbers: { migration: { dir: 'db', file: '^(\\d{4})_.+\\.sql$' } } };
+  const f = fixture({
+    config,
+    mainFiles: {},
+    current: { number: 10, ref: 'cur', files: { 'db/0002_cur.sql': '' } },
+    prs: [{ number: 11, ref: 'other', files: { 'db/0002_caf\u00e9.sql': '' } }],
+  });
+  const r = f.check();
+  assert.equal(r.status, 4, r.stderr);
+  assert.match(r.stderr, /PR #11/);
+});
+
+test('B4: a fork PR whose sha cannot be fetched is read from its pull ref, not a same-named branch', () => {
+  const f = fixture({
+    mainFiles: {},
+    current: { number: 10, ref: 'cur', files: { 'db/0002_cur.sql': '' } },
+    prs: [{
+      number: 20, ref: 'topic', headRepo: 'alice/r', badSha: true,
+      files: { 'db/0005_innocent.sql': '' }, pullFiles: { 'db/0002_fork.sql': '' },
+    }],
+  });
+  const r = f.check();
+  assert.equal(r.status, 4, r.stderr);
+  assert.match(r.stderr, /PR #20/);
+  assert.match(r.stderr, /db\/0002_fork\.sql/);
+});
+
+test('B5: a directory on another head is not a file', () => {
+  const f = fixture({
+    mainFiles: {},
+    current: { number: 10, ref: 'cur', files: { 'db/0002_cur.sql': '' } },
+    prs: [{ number: 11, ref: 'other', files: { 'db/0002_subdir.sql/keep': '' } }],
+  });
+  const r = f.check();
+  assert.equal(r.status, 0, r.stderr);
+});
+
+test('B6: a stack deeper than one hop is skipped, from the bottom and from the top', () => {
+  const down = fixture({
+    mainFiles: {},
+    current: { number: 10, ref: 'a', files: { 'db/0002_a.sql': '' } },
+    prs: [
+      { number: 11, ref: 'b', base: 'a', files: { 'db/0002_a.sql': '' } },
+      { number: 12, ref: 'c', base: 'b', files: { 'db/0002_c.sql': '' } },
+    ],
+  });
+  const r = down.check();
+  assert.equal(r.status, 0, r.stderr);
+  // c is cut from b, b from a; a is then renamed, so a's head holds key 2 under a new name.
+  const up = fixture({
+    mainFiles: {},
+    current: { number: 12, ref: 'c', base: 'b', files: { 'db/0004_c.sql': '' } },
+    prs: [
+      { number: 10, ref: 'a', files: { 'db/0002_a.sql': '' }, rename: ['db/0002_a.sql', 'db/0004_a_v2.sql'] },
+      { number: 11, ref: 'b', base: 'a', from: 'a', files: { 'db/0003_b.sql': '' } },
+    ],
+  });
+  const r2 = up.check();
+  assert.equal(r2.status, 0, r2.stderr);
+  // a sibling on main is still compared
+  const side = fixture({
+    mainFiles: {},
+    current: { number: 10, ref: 'a', files: { 'db/0002_a.sql': '' } },
+    prs: [{ number: 13, ref: 'side', files: { 'db/0002_side.sql': '' } }],
+  });
+  assert.equal(side.check().status, 4);
+});
+
+test('B7: a heading edited on the base does not make old PRs look like they add that number', () => {
+  const f = fixture({
+    earlyFiles: { 'docs/DECISIONS.md': '### D-2 \u00b7 Auth flow\n' },
+    mainFiles: { 'docs/DECISIONS.md': '### D-2 \u00b7 Auth flow (updated)\n' },
+    current: { number: 10, ref: 'cur', files: { 'docs/DECISIONS.md': '### D-2 \u00b7 Auth flow (final)\n' } },
+    prs: [{ number: 13, ref: 'old', forkAt: 'early', files: { 'notes.txt': 'old work' } }],
+  });
+  const r = f.check();
+  assert.equal(r.status, 0, r.stderr);
 });

@@ -56,8 +56,12 @@ const revReader = (root, rev) => ({
   list(dir) {
     try {
       const d = dir.replace(/\/+$/, '');
-      return git(root, ['ls-tree', '--name-only', rev, '--', `${d}/`])
-        .split('\n').filter(Boolean).map((f) => path.posix.basename(f));
+      // -z: git quotes non-ASCII names otherwise. Files only (blobs, not subtrees, symlinks or submodules), as treeReader.
+      return git(root, ['ls-tree', '-z', rev, '--', `${d}/`])
+        .split('\0').filter(Boolean)
+        .map((rec) => /^(\d+) (\w+) \w+\t([\s\S]*)$/.exec(rec))
+        .filter((m) => m && m[2] === 'blob' && (m[1] === '100644' || m[1] === '100755'))
+        .map((m) => path.posix.basename(m[3]));
     } catch { return []; }
   },
   read(p) {
@@ -108,6 +112,9 @@ function scan(kinds, reader) {
 }
 
 const ident = (e) => `${e.kind}\0${e.key}\0${e.name}`;
+const keyId = (e) => `${e.kind}\0${e.key}`;
+// A PR adds a number when the base has no entry of that kind and key at all. A renamed or reworded entry on the base is not an add.
+const addedOver = (entries, baseKeys) => entries.filter((e) => !baseKeys.has(keyId(e)));
 
 function inTree(kinds, reader) {
   const groups = new Map();
@@ -153,6 +160,37 @@ function fetchRev(root, specs) {
   throw new Error(last);
 }
 
+// Head and base are in one repo. The API omitting a repo name counts as the same repo.
+function sameRepo(pr) {
+  const h = pr?.head?.repo?.full_name, b = pr?.base?.repo?.full_name;
+  return typeof h !== 'string' || typeof b !== 'string' || h.toLowerCase() === b.toLowerCase();
+}
+
+// Numbers of the open PRs in the same stack as this one: every PR above it (its base chain leads to this head) and
+// every PR below it (this base chain leads to its head). Only branches of the base repo can be a link in the chain.
+function stackOf(prs, me) {
+  const stacked = new Set();
+  const grow = (start, link) => {
+    const refs = new Set(start);
+    for (let grew = true; grew;) {
+      grew = false;
+      for (const p of prs) {
+        if (p.number === me.number || stacked.has(p.number)) continue;
+        const next = link(p, refs);
+        if (next === null) continue;
+        stacked.add(p.number);
+        if (next) refs.add(next);
+        grew = true;
+      }
+    }
+  };
+  // Above: p targets a branch that is this head, or the head of a PR above. p's own head may sit in a fork.
+  if (me.headRef && me.same) grow([me.headRef], (p, refs) => (refs.has(p.base?.ref) ? (sameRepo(p) ? p.head?.ref : '') : null));
+  // Below: p's head is a branch of the base repo that this base, or the base of a PR below, points at.
+  if (me.baseRef) grow([me.baseRef], (p, refs) => (sameRepo(p) && refs.has(p.head?.ref) ? (p.base?.ref ?? '') : null));
+  return stacked;
+}
+
 function openPrs(opts) {
   let event = null;
   if (process.env.GITHUB_EVENT_PATH) {
@@ -166,7 +204,8 @@ function openPrs(opts) {
   const prs = ghJson(repo);
   const me = prs.find((p) => p.number === prNumber);
   const baseRef = opts.base ?? me?.base?.ref ?? event?.pull_request?.base?.ref ?? 'main';
-  const headRef = me?.head?.ref ?? event?.pull_request?.head?.ref ?? null;
+  const mine0 = me ?? event?.pull_request ?? null;
+  const headRef = mine0?.head?.ref ?? null;
 
   // The base's own numbers config and numbers, per base ref. The base owns the rules.
   const baseCache = new Map();
@@ -176,24 +215,47 @@ function openPrs(opts) {
       const reader = revReader(opts.root, sha);
       const text = reader.read(CONFIG);
       const kinds = parseConfig(text ?? fs.readFileSync(path.join(opts.root, CONFIG), 'utf8'), `${CONFIG} on ${ref}`);
-      baseCache.set(ref, { kinds, ids: new Set(scan(kinds, reader).map(ident)) });
+      const keys = new Map();
+      for (const e of scan(kinds, reader)) keys.set(keyId(e), [...(keys.get(keyId(e)) ?? []), e]);
+      baseCache.set(ref, { kinds, sha, keys });
     }
     return baseCache.get(ref);
   };
 
   const base = baseOf(baseRef);
-  const mine = scan(base.kinds, treeReader(opts.root)).filter((e) => !base.ids.has(ident(e)));
+  const tree = scan(base.kinds, treeReader(opts.root));
+  const mine = addedOver(tree, base.keys);
   const lines = [];
+
+  // The base may have moved since this tree was checked out. When the base commit is HEAD or one of its parents the tree
+  // holds the base's files and in-tree mode already covers it. Otherwise a number this tree has under another name than
+  // the base's, with the base's name missing here, is a clash with something that merged meanwhile.
+  let covered = false;
+  try {
+    const headSha = git(opts.root, ['rev-parse', 'HEAD']).trim();
+    const parents = git(opts.root, ['cat-file', '-p', 'HEAD']).split('\n').filter((l) => l.startsWith('parent ')).map((l) => l.slice(7).trim());
+    covered = base.sha === headSha || parents.includes(base.sha);
+  } catch { /* no HEAD to compare: check anyway */ }
+  if (!covered) {
+    const here = new Set(tree.map(ident));
+    for (const e of tree) {
+      const theirs = base.keys.get(keyId(e));
+      if (!theirs || theirs.some((b) => b.name === e.name) || theirs.some((b) => here.has(ident(b)))) continue;
+      lines.push(`${e.kind} number ${e.key}: this PR has ${e.label} and ${baseRef} has ${theirs[0].label}. ${baseRef} moved since this checkout: sync this branch with ${baseRef}, or re-run CI on a fresh merge.`);
+    }
+  }
+
+  const stacked = stackOf(prs, { number: prNumber, headRef, baseRef, same: sameRepo(mine0) });
 
   for (const pr of prs) {
     if (pr.number === prNumber) continue;
     const theirBase = pr.base?.ref, theirHead = pr.head?.ref;
-    if ((headRef && theirBase === headRef) || (theirHead && theirHead === baseRef)) continue; // stacked
+    if (stacked.has(pr.number)) continue;
     let added;
     try {
-      const sha = fetchRev(opts.root, [pr.head?.sha, theirHead && `refs/heads/${theirHead}`, `refs/pull/${pr.number}/head`].filter(Boolean));
-      const b = baseOf(theirBase ?? baseRef);
-      added = scan(base.kinds, revReader(opts.root, sha)).filter((e) => !b.ids.has(ident(e)));
+      // The branch of that name is theirs only when the PR is from this repo. A fork's branch of the same name is another thing.
+      const sha = fetchRev(opts.root, [pr.head?.sha, `refs/pull/${pr.number}/head`, sameRepo(pr) && theirHead && `refs/heads/${theirHead}`].filter(Boolean));
+      added = addedOver(scan(base.kinds, revReader(opts.root, sha)), baseOf(theirBase ?? baseRef).keys);
     } catch (e) {
       process.stderr.write(`warning: PR #${pr.number} skipped, its head could not be fetched: ${e.message}\n`);
       continue;
