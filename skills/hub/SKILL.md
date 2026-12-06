@@ -17,7 +17,7 @@ Run `sstack status` once, at the start of the task, in the repo.
 - Any other exit, or no such command: the hub is off. Work as the repo and your lead say without it. Ask the lead for every number. Ask the lead before you edit a shared file. Run the full check the way the repo says, one at a time. Merge in the order PRs finish.
 - A repo with no `.sstack/shared.json` has no hub.
 
-Later in the task, exit 3 and exit 4 are answers (see Exit codes). Any other failing exit means the hub is off from then on, unless its message names a usage mistake you can fix. Ask your lead, as you would without it. A rollback sets `SSTACK_BIN=/usr/bin/false`, which exits 1 with no message, so every session falls back to the lines above, at the start of a task or in the middle of one.
+Later in the task, when a command fails in a way its message does not explain, run `sstack status` again. If that fails too, the hub is off from then on: ask your lead, as you would without it. A rollback sets `SSTACK_BIN=/usr/bin/false`, which exits 1 with no message, so every session falls back to the lines above, at the start of a task or in the middle of one. `sstack run-check` is different: it exits with the check's own code, so a failing check is a failing check, not a hub problem.
 
 ## Register
 
@@ -69,7 +69,7 @@ A turn with no `sstack` command for 45 minutes moves on. `queue turn` tells you 
 
 - After a pause, run `sstack catchup` before you sync. It lists the PRs merged since your branch left the default branch that touched your files or areas. Read them.
 - Run `sstack session pause --note "<why>"` when you stop for a long time. Your claims stand.
-- Run `sstack session done` when your PRs have merged or closed. It releases your claims, leaves the queue and voids the numbers you did not use. A PR held for the user keeps its claims: pause instead.
+- Run `sstack session done` only when all your PRs have merged or closed. It releases your claims, leaves the queue and voids the numbers you did not use. While any PR is still open, held or blocked, pause instead.
 
 ## The lead's calls
 
@@ -78,7 +78,7 @@ Only the hub session, or a session's own lead, may run these:
 - `sstack grant <area> --to <session> --note "<who merges first>"` lets a second session hold a `one` area.
 - `sstack queue order --pr <n> --after <m>` makes PR n wait until PR m merges or leaves the queue. It works on a PR already in the queue. Before that, tell the session to enter with `sstack queue enter --pr <n> --after <m>`.
 - `sstack release <area> --session <name> --reason "<why>"` ends another session's claim when its holder is gone. It touches no branch or worktree.
-- `sstack take <kind> --for <session>` takes a number for a session that cannot reach the tool, such as one on another machine.
+- `sstack take <kind> --for <session>` takes a number for a session that cannot reach the tool, such as one on another machine. Register that session first with `sstack session start <name> --thread <its thread>`. Always pass `--thread` when you register another session, or the tool records your own thread on it.
 - `sstack number import <kind> <n> --for <session>` records a number given out by hand.
 
 The lead registers with `sstack session start hub --hub`, and outside T3 passes `--as hub` on each command. It answers an exit 3 text with `grant`, and with a merge order when the order matters. It reads `sstack status` when the user asks where things stand. It hands out no numbers, keeps no file map and sends no "rebase now" messages.
@@ -86,7 +86,7 @@ The lead registers with `sstack session start hub --hub`, and outside T3 passes 
 ## Exit codes
 
 - 0: done.
-- 1: wrong usage, or an internal error.
+- 1: wrong usage, or an internal error. A `gh` call that failed says so and changed nothing: run the command again.
 - 2: no state file, or the repo is not set up. The hub is off.
 - 3: a clash. The holder is named, and nothing changed.
 - 4: a rule is broken. The fix is named.

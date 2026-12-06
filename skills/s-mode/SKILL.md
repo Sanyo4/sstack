@@ -113,7 +113,7 @@ One message, goal first. With a lead, send it to the lead's thread as well as en
 - Decisions you made for the user.
 - Whether the merge deploys, as far as you can tell from the repo (its workflows, its platform config, its instruction file), and what needs their yes next, such as a manual deploy or a migration.
 - What went to the backlog.
-- When the hub is on: the sessions that `sstack queue done` listed. Then run `sstack session done`, or `sstack session pause` while a PR is held.
+- When the hub is on: the sessions that `sstack queue done` listed. Then run `sstack session done` when all your PRs have merged or closed, or `sstack session pause` while any is still open.
 
 ## Stop only for
 
