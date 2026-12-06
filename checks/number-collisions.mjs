@@ -171,13 +171,14 @@ function sameRepo(pr) {
   return typeof h !== 'string' || typeof b !== 'string' || h.toLowerCase() === b.toLowerCase();
 }
 
-// The base this checkout was cut from, before it moved. A merge commit (CI) has it as first parent, read with cat-file so a
-// shallow clone is fine; fetch it when missing. Otherwise it is the merge base of HEAD and the base fetched now.
+// The base this checkout was cut from, before it moved. GitHub's merge ref (CI) is a merge commit whose second parent is
+// the PR head and whose first parent is that base, read with cat-file so a shallow clone is fine; fetch it when missing.
+// Any other HEAD, including a merge of main into the PR branch, uses the merge base of HEAD and the base fetched now.
 // null when it cannot be found (shallow history).
-function priorBase(root, baseSha) {
+function priorBase(root, baseSha, headSha) {
   try {
     const parents = git(root, ['cat-file', '-p', 'HEAD']).split('\n').filter((l) => l.startsWith('parent ')).map((l) => l.slice(7).trim());
-    if (parents.length === 2) {
+    if (parents.length === 2 && headSha && parents[1] === headSha) {
       try { git(root, ['cat-file', '-e', `${parents[0]}^{commit}`]); } catch { fetchRev(root, [parents[0]]); }
       return parents[0];
     }
@@ -246,7 +247,7 @@ function openPrs(opts) {
   const lines = [];
 
   // What this PR adds is what the tree has that the base it was cut from did not have. A reworded heading adds nothing.
-  const prior = priorBase(opts.root, base.sha);
+  const prior = priorBase(opts.root, base.sha, event?.pull_request?.head?.sha ?? me?.head?.sha ?? null);
   let mine;
   if (prior === null) {
     process.stderr.write('warning: the base this checkout was cut from is not in its history (shallow clone?), so the moved-base check is skipped\n');

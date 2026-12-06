@@ -137,7 +137,7 @@ function fixture({ config = CONFIG, earlyFiles = {}, mainFiles, mainLater, curre
     git(work, 'commit', '-m', 'work');
   }
   put(work, current.files ?? {});
-  api.push(apiPr(current, 'unused'));
+  api.push(apiPr(current, git(work, 'rev-parse', 'HEAD'))); // the PR head, as GitHub reports it
   if (mainLater) {
     git(seed, 'checkout', '-q', 'main');
     put(seed, mainLater);
@@ -455,4 +455,31 @@ test('R2-2: a shallow CI checkout of a merge commit fetches the first parent; a 
   const r2 = go(shallowOf('cur'));
   assert.equal(r2.status, 0, r2.stderr);
   assert.match(r2.stderr, /moved-base check is skipped/);
+});
+
+test('R3-1: a head that ends in a merge from main still counts its own numbers', () => {
+  const base = mk();
+  const origin = path.join(base, 'origin.git'), seed = path.join(base, 'seed'), work = path.join(base, 'work');
+  git(base, 'init', '--bare', '-b', 'main', origin);
+  git(base, 'clone', origin, seed);
+  put(seed, { '.sstack/shared.json': JSON.stringify(CONFIG), 'db/0001_init.sql': '' });
+  git(seed, 'checkout', '-b', 'main'); git(seed, 'add', '-A'); git(seed, 'commit', '-m', 'init'); git(seed, 'push', 'origin', 'main');
+  git(seed, 'checkout', '-q', '-b', 'other'); put(seed, { 'db/0002_other.sql': '' }); git(seed, 'add', '-A'); git(seed, 'commit', '-m', 'other'); git(seed, 'push', 'origin', 'other');
+  const otherSha = git(seed, 'rev-parse', 'HEAD');
+  git(base, 'clone', origin, work);
+  git(work, 'checkout', '-q', '-b', 'feat'); put(work, { 'db/0002_feat.sql': '' }); git(work, 'add', '-A'); git(work, 'commit', '-m', 'feat');
+  // main moves, and the PR branch takes it with a merge ("Update branch", or git pull): HEAD's first parent is the PR's own commit.
+  git(seed, 'checkout', '-q', 'main'); put(seed, { 'README.md': 'x' }); git(seed, 'add', '-A'); git(seed, 'commit', '-m', 'main moves'); git(seed, 'push', 'origin', 'main');
+  git(work, 'fetch', '-q', 'origin'); git(work, 'merge', '-q', '--no-edit', 'origin/main');
+  const api = [
+    { number: 10, base: { ref: 'main' }, head: { ref: 'feat', sha: git(work, 'rev-parse', 'HEAD') } },
+    { number: 20, base: { ref: 'main' }, head: { ref: 'other', sha: otherSha } },
+  ];
+  const json = path.join(base, 'pulls.json');
+  fs.writeFileSync(json, JSON.stringify(api));
+  const gh = path.join(base, 'fake-gh.sh');
+  fs.writeFileSync(gh, `#!/bin/sh\ncat "${json}"\n`, { mode: 0o755 });
+  const r = run(['--root', work, '--open-prs', '--pr', '10', '--repo', 'o/r'], { env: { SSTACK_GH: gh } });
+  assert.equal(r.status, 4, r.stdout + r.stderr);
+  assert.match(r.stderr, /PR #20/);
 });
