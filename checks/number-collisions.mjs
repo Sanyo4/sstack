@@ -177,7 +177,7 @@ function sameRepo(pr) {
 // null when it cannot be found (shallow history).
 function priorBase(root, baseSha, headSha) {
   try {
-    const parents = git(root, ['cat-file', '-p', 'HEAD']).split('\n').filter((l) => l.startsWith('parent ')).map((l) => l.slice(7).trim());
+    const parents = git(root, ['cat-file', '-p', 'HEAD']).split('\n\n')[0].split('\n').filter((l) => l.startsWith('parent ')).map((l) => l.slice(7).trim());
     if (parents.length === 2 && headSha && parents[1] === headSha) {
       try { git(root, ['cat-file', '-e', `${parents[0]}^{commit}`]); } catch { fetchRev(root, [parents[0]]); }
       return parents[0];
