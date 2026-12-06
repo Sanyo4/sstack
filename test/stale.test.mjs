@@ -198,13 +198,15 @@ test('stale: state file deleted, init rebuilds number floors from git and claims
   assert.match(r.out, /migration: highest on any ref 0002, next 0003/);
   assert.equal(s.run(['session', 'start', 'beta']).code, 0);
   assert.equal(s.run(['take', 'migration', '--session', 'beta']).out.trim(), '0003');
-  // The push check registers the branch again and takes the area back. Its 0002 was seen, not taken, so the hub imports it.
+  // The push check registers the branch again. Its 0002 was seen, not taken, so it fails and claims nothing;
+  // the hub imports the number, and the next push check passes and takes the area back.
   let c = s.run(['check'], { cwd: a });
   assert.equal(c.code, 4, c.all);
   assert.match(c.err, /N1 0002 \(0002_alpha\.sql\) was never taken through sstack/);
-  assert.deepEqual(holderOf(s, 'client-page'), ['feat-a']);
+  assert.deepEqual(holderOf(s, 'client-page'), []);
   assert.equal(s.run(['session', 'start', 'hub', '--hub']).code, 0);
   assert.equal(s.run(['number', 'import', 'migration', '0002', '--for', 'feat-a'], { extraEnv: { SSTACK_SESSION: 'hub' } }).code, 0);
   c = s.run(['check'], { cwd: a });
   assert.equal(c.code, 0, c.all);
+  assert.deepEqual(holderOf(s, 'client-page'), ['feat-a']);
 });
