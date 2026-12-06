@@ -31,7 +31,7 @@ Take the first level that makes the mistake impossible. Go down a level only whe
 
 1. Architecture. Give each piece of state one owner and each task one supported way. Hide internals, so the wrong import fails. Replace a hand-synced list with one source. Delete the old way and any dead code an agent would copy.
 2. Types, where the language has them. Make the bad state impossible to write: a closed set of values in place of a free string, a distinct type in place of a raw value, a required field in place of an optional one. A schema does the same job for data.
-3. A lint or a check. When bad code still compiles, add a lint rule or a check script that CI runs. Its error message names the file, type or function to use instead. If the pattern is already common, fail only when a change adds a new case.
+3. A lint or a check. When bad code still compiles, add a lint rule or a check script that CI runs. Its error message names the file, type or function to use instead. If the pattern is already common, fail only when a change adds a new case. A rule about what parallel sessions may touch goes in the repo's `.sstack/shared.json` and `sstack check`, not in a brief.
 4. A test of the behaviour. Fix or delete any test that still passes when the behaviour it checks breaks, or that fails when only the internals change.
 5. A prose rule. Only for a judgement call that none of the above can hold. Nothing fails when an agent skips it, so make it prominent and add one example of the mistake.
 

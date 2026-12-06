@@ -23,13 +23,13 @@ It never covers the yes-list in the core rules.
 ## Steps
 
 1. Branch. On the default branch, branch first. One PR per feature or fix, off the default branch unless "Several PRs" allows a base PR.
-2. Prove. Sync with the default branch first, so the proof covers the base the PR lands on. Then the `prove` skill. An eval that costs money needs the user's yes first.
+2. Prove. Sync with the default branch first, so the proof covers the base the PR lands on. Then the `prove` skill. An eval that costs money needs the user's yes first. When the hub is on (the `hub` skill), run the full check as `sstack run-check`.
 3. Break it. The `break-it` skill.
 4. File. Push and open a real PR, not a draft. Follow `pr.md` in this folder.
 5. Watch. Follow "Watching" below. Fix real findings and failed checks. A fix that changes behaviour goes back through steps 2 and 3 for the changed code.
 6. Read the merge checks below, on the latest head.
-7. Merge. When every check passes and nothing holds the PR: `gh pr merge <pr>` with the method the repo's instruction file names, else the one GitHub allows (`--squash` when several are allowed). Read the PR back and confirm GitHub reports it merged. If the repo uses a merge queue, keep the watch on until it merges.
-8. After merge. Sync your other open branches and run their checks again. Run the docs step that the repo's instruction file names. Then deploy as the Deploy setting says:
+7. Merge. When the hub is on, enter the hub's merge queue first and merge at your turn, as the `hub` skill says. When every check passes and nothing holds the PR: `gh pr merge <pr>` with the method the repo's instruction file names, else the one GitHub allows (`--squash` when several are allowed). Read the PR back and confirm GitHub reports it merged. If the repo uses a merge queue, keep the watch on until it merges.
+8. After merge. When the hub is on, run `sstack queue done --pr <pr>` and put the sessions it lists in the report; each other branch syncs at its own turn. When it is off, sync your other open branches and run their checks again. Run the docs step that the repo's instruction file names. Then deploy as the Deploy setting says:
    - `auto`: if the merge deploys by itself (a workflow that deploys on a push, a platform that builds the default branch), wait for that deploy: one background command that exits when the deploy is live. In T3, pass its task ID to `t3_background_wait` before you end your turn. If not, run the deploy command the repo's instruction file names, from the merged default branch. Then check the live service: the deploy status, the logs, and one real request to the changed path. Report a failed deploy at once with its logs. A rollback or a fix to the live service needs the user's yes, unless the platform rolls back by itself. A deploy that applies a migration to a live database also needs the user's yes.
    - `ask`: do not deploy. Say in the `After merge` section and the report whether the merge deploys, and what needs the user's yes.
 9. Report as the `s-mode` skill's step 6 says.
@@ -56,6 +56,7 @@ All of these hold on the latest head (`headRefOid`):
 5. GitHub reports the PR mergeable and not behind its base.
 6. The body uses only the headings `pr.md` sets, in its order, and is 40 lines or fewer.
 7. Nothing holds it.
+8. When the hub is on: `sstack check` passes, `sstack check-result --sha <headRefOid>` exits 0, and `sstack queue turn --pr <pr>` exits 0, read just before the merge.
 
 ### Holds
 
@@ -94,4 +95,4 @@ A hold is not a failure. It means the merge is the user's call.
 
 Branch each PR off the default branch and build them side by side. Start a PR on top of another open PR only when that base PR's design has settled: its break-it round has no open blocker or should, or it merged. Each fix to an unsettled base would flow up the stack and need a new review on every PR above it.
 
-Merge in the order they finish. After each merge, sync the others and run their checks again. When the new base commits touch one of a PR's files, run a break-it round on the overlap.
+Merge in the order they finish. When the hub is on, the merge queue holds that order and each PR syncs at its own turn. When it is off, sync the others after each merge and run their checks again. When the new base commits touch one of a PR's files, run a break-it round on the overlap.

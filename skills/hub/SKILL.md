@@ -1,0 +1,99 @@
+---
+name: hub
+description: Use in a repo that has `.sstack/shared.json`, when parallel sessions work in it. Use before editing a shared file, before taking a migration or decision number, before a full check, when a PR is ready to merge, and when resuming a paused session. Also for "sstack", "claim", "take a number", "merge queue", "who holds". Covers checking that the hub is on, registering, claims, numbers, the check slot, the merge queue, exit codes, what only the lead may do, and the way back when the tool is off.
+---
+
+# Hub
+
+Parallel sessions on one machine share one state file through the `sstack` tool. It holds the four things that need one winner: area claims, numbers, the merge turn and the full-check slot. Each has at most one holder, and the loser is told at once who holds it. Talk stays in threads. A message to the lead is for a judgement call, never to pass state.
+
+## Is the hub on
+
+Call the tool as `"${SSTACK_BIN:-$HOME/.sstack/bin/sstack}"`. Below, `sstack` means that command.
+
+Run `sstack status` once, at the start of the task, in the repo.
+
+- Exit 0: the hub is on for this repo. Follow this skill.
+- Any other exit, or no such command: the hub is off. Work as the repo and your lead say without it. Ask the lead for every number. Ask the lead before you edit a shared file. Run the full check the way the repo says, one at a time. Merge in the order PRs finish.
+- A repo with no `.sstack/shared.json` has no hub.
+
+When a command exits 2 later in the task, the hub is off from then on. Ask your lead, as you would without it. A rollback sets `SSTACK_BIN=/usr/bin/false`, so `sstack status` fails and every session falls back to the lines above.
+
+## Register
+
+Run `sstack session start <name> --lead <lead thread>` first, from your worktree. Use the session name your brief gives; without one, use your branch name. In T3 the tool reads your own thread from `T3CODE_THREAD_ID`. Run it again to resume after a pause.
+
+Roles do not claim, take numbers or push. The session that owns the branch does. A role runs `sstack run-check` only when its brief names it.
+
+## Areas
+
+An area is a named set of shared paths in `.sstack/shared.json` on the default branch. A `one` area has one holder at a time. A `many` area takes any number of holders. The tool tells each holder about the others and prints how to resolve a conflict.
+
+- Before you edit a file in an area, run `sstack claim <area or path> --note "<what you change>"`. Claim when you start that part, not at the start of the task.
+- Exit 0: the area is yours until your branch merges or closes. Read any line it prints about another branch.
+- Exit 3: another session holds it, and nothing was claimed. Send the printed text to your lead as it is. Work on another part until the lead answers.
+- `sstack who <path or area>` shows the holders and every open branch that changes it.
+- `sstack release <area>` gives an area back when you drop that part.
+
+The pre-push check claims any area your branch changes that nobody holds. A push that changes an area another session holds fails with exit 3. Send that text to your lead too.
+
+## Numbers
+
+Take every new migration number and decision number with `sstack take <kind>`. It prints the next one, such as `0159` or `D-452`. Never pick a number yourself. A number you took and did not use leaves a gap, and a gap does no harm. `sstack number void <kind> <n>` marks one of yours as never used.
+
+The pre-push check and the repo's number check fail a number the tool did not give you.
+
+## The full check
+
+Run the full check only as `sstack run-check`, as a background command. In T3, pass its task ID to `t3_background_wait`. It waits for a free slot (the Check slots setting), runs the repo's check command, records the result for the commit and frees the slot on any exit. `sstack run-check -- <command>` runs another command in a slot.
+
+Run it on a clean tree. `sstack check-result` then exits 0 for that commit.
+
+Never stop another session's check. The next waiter clears a stale slot by itself.
+
+## The merge queue
+
+One PR per repo holds the merge turn.
+
+1. When every other merge check passes, run `sstack queue enter --pr <n>`. Then run `sstack queue wait --pr <n>` as a background command (in T3, pass its task ID to `t3_background_wait`) and end your turn.
+2. At your turn, fetch. If your branch is behind the default branch, sync it, run `sstack run-check`, push and wait for the PR's checks.
+3. Just before you merge, `sstack queue turn --pr <n>` must exit 0. Exit 3 names the PR that has the turn. Run `queue wait` again.
+4. Merge. Then run `sstack queue done --pr <n>`. It releases your claims, marks your numbers landed and hands the turn on. Put the sessions it lists in your final report. Their branches touch the files you merged.
+5. If you cannot finish your turn (a check fails, a hold, a question for the user), run `sstack queue leave --pr <n>` first. Enter again when you are ready.
+
+A turn with no `sstack` command for 45 minutes moves on. `queue turn` tells you before you merge.
+
+## Pause, resume, finish
+
+- After a pause, run `sstack catchup` before you sync. It lists the PRs merged since your branch left the default branch that touched your files or areas. Read them.
+- Run `sstack session pause --note "<why>"` when you stop for a long time. Your claims stand.
+- Run `sstack session done` when your PRs have merged or closed. It releases your claims, leaves the queue and voids the numbers you did not use. A PR held for the user keeps its claims: pause instead.
+
+## The lead's calls
+
+Only the hub session, or a session's own lead, may run these:
+
+- `sstack grant <area> --to <session> --note "<who merges first>"` lets a second session hold a `one` area.
+- `sstack queue order --pr <n> --after <m>` makes PR n wait until PR m merges or leaves the queue.
+- `sstack release <area> --session <name> --reason "<why>"` ends another session's claim when its holder is gone. It touches no branch or worktree.
+- `sstack take <kind> --for <session>` takes a number for a session that cannot reach the tool, such as one on another machine.
+- `sstack number import <kind> <n> --for <session>` records a number given out by hand.
+
+The lead registers with `sstack session start hub --hub`. It answers an exit 3 text with `grant` or `queue order`. It reads `sstack status` when the user asks where things stand. It hands out no numbers, keeps no file map and sends no "rebase now" messages.
+
+## Exit codes
+
+- 0: done.
+- 1: wrong usage, or an internal error.
+- 2: no state file, or the repo is not set up. The hub is off.
+- 3: a clash. The holder is named, and nothing changed.
+- 4: a rule is broken. The fix is named.
+
+## Set up a repo
+
+The lead does this once per repo and machine.
+
+1. Add `.sstack/shared.json` to the default branch. `templates/shared.json` in S Stack shows its shape: the check command, the number kinds and the areas.
+2. Run `sstack init` in the repo. It creates the state file and reads the highest number of each kind from every ref.
+3. Run `sstack doctor --hook` to install the pre-push hook, and `sstack doctor --vendor` to copy the number check into `.sstack/`.
+4. Run `sstack doctor`. It names anything missing.

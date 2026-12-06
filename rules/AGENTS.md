@@ -11,7 +11,7 @@ Change these lines to make S Stack yours. A line in the user's global instructio
 - Runtime: `ask`. Ask once per task, offering Claude Code first, then Antigravity. Or name one runtime to always use.
 - Vendors: `claude`, `antigravity`. Send a repo's code only to these vendors. A repo's instruction file can remove a vendor, never add one.
 - Mobbin: `use` when the session lists the Mobbin tools.
-- Check slots: 1. At most this many full test runs at once on this machine.
+- Check slots: 1. At most this many full test runs at once on this machine. `sstack run-check` reads this line and enforces it.
 
 ## Working style
 
@@ -51,13 +51,14 @@ Retries, re-reads, test runs, pushes to your own branch, merges that pass the `s
 ## Parallel sessions
 
 - Split independent work as wide as the machine allows, and run related tests freely while you work.
-- Run the repo's full check as a background command, so a long run does not use up a tool timeout. Keep to the Check slots setting.
+- In a repo with `.sstack/shared.json`, load the `hub` skill and check whether the hub is on. When it is on, area claims, numbers, the merge turn and the check slot live in `sstack`, and a message to the lead is for a judgement call. When it is off, every line below works without it.
+- Run the repo's full check as a background command, so a long run does not use up a tool timeout. Keep to the Check slots setting. When the hub is on, run it as `sstack run-check`.
 - Branch each PR off the default branch, side by side. A PR that builds on another open PR waits as the `ship` skill's "Several PRs" says.
 - Each parallel session that ships a PR is a top-level session that runs S Stack itself. In T3 Code, start it with `t3_thread_launch` and its own worktree; this rule is the user's standing request for that thread. A delegated child or subagent runs one role only: a builder for one change, a reviewer, a runner, copy or research. The `routing` skill says how.
-- Brief each session with its own branch, the chosen runtime, any numbers it must use, the files other sessions touch, and the lead's thread. For a fix, add the invariant and the close-the-loop rule.
+- Brief each session with its own branch, the chosen runtime, its session name and the lead's thread. When the hub is on, add the output of `sstack status`. When it is off, add any numbers it must use and the files other sessions touch. For a fix, add the invariant and the close-the-loop rule.
 - The user talks to the lead only. A top-level session another session started with `t3_thread_launch` sends every question, mock, yes request and its final report to the lead's thread, as the `s-mode` skill's "Who you answer to" says. The lead answers from what the user already decided, or asks the user in a plain message (so the answer is a user message in its thread), and sends the answer back. A delegated child or subagent role is not such a session: it returns its reply to its caller.
 - A report that leaves a path of the same invariant open goes back to its session. Anything else found on the way goes to the repo's backlog.
-- Merge PRs in the order they finish. After each merge, sync the other open branches with the default branch and run their checks again.
+- Merge PRs in the order they finish. When the hub is on, that order is the merge queue: enter it when the PR is ready, and sync at your turn, as the `hub` skill says. When it is off, sync the other open branches with the default branch after each merge and run their checks again.
 - The lead session writes the docs that every session would edit, after merge, from each PR's report.
 
 ## Routing
