@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "check": { "command": "pnpm check", "timeoutMinutes": 45 },
+  "numbers": {
+    "migration": { "dir": "packages/core/drizzle", "file": "^(\\d{4})_[\\w-]+\\.sql$", "print": "%04d" },
+    "decision": { "path": "docs/DECISIONS.md", "line": "^### D-(\\d+[a-z]?) ·", "print": "D-%d" }
+  },
+  "areas": {
+    "client-page": { "mode": "one", "paths": ["apps/web/app/app/clients/[id]/**"] },
+    "lockfile": { "mode": "many", "paths": ["pnpm-lock.yaml"], "onConflict": "Regenerate with pnpm install. Never hand-merge." }
+  }
+}

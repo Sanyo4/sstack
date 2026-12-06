@@ -1,0 +1,16 @@
+#!/usr/bin/env node
+// sstack: shared state for parallel agent sessions on one machine. See `sstack help`.
+const [major, minor] = process.versions.node.split('.').map(Number);
+if (major < 22 || (major === 22 && minor < 13)) {
+  process.stderr.write(`sstack needs Node 22.13 or later (node:sqlite). This is Node ${process.versions.node}.\n`);
+  process.exit(1);
+}
+// node:sqlite is still marked experimental on some versions; its warning is noise here.
+const emit = process.emitWarning;
+process.emitWarning = (warning, ...rest) => {
+  if (String(warning?.message ?? warning).includes('SQLite')) return;
+  emit.call(process, warning, ...rest);
+};
+import('../lib/main.mjs')
+  .then(({ main }) => main(process.argv.slice(2)))
+  .then((code) => { process.exitCode = code; });
