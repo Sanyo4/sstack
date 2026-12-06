@@ -149,21 +149,40 @@ function ghJson(repo) {
   }
 }
 
+// A full clone fetches without --depth: --depth 1 would cut the fetched commit off its parents, and the merge base of HEAD
+// and the base could not be found. A shallow clone (CI) fetches at depth 1.
 function fetchRev(root, specs) {
+  const depth = git(root, ['rev-parse', '--is-shallow-repository']).trim() === 'true' ? ['--depth', '1'] : [];
   let last = '';
   for (const spec of specs) {
     try {
-      git(root, ['fetch', '--quiet', '--depth', '1', 'origin', spec]);
+      git(root, ['fetch', '--quiet', ...depth, 'origin', spec]);
       return git(root, ['rev-parse', 'FETCH_HEAD']).trim();
     } catch (e) { last = e.message; }
   }
   throw new Error(last);
 }
 
-// Head and base are in one repo. The API omitting a repo name counts as the same repo.
+// Head and base are in one repo. head.repo (or base.repo) null is a deleted fork: not this repo. Only a missing `repo` key
+// (the API left it out) counts as the same repo.
 function sameRepo(pr) {
+  if (pr?.head?.repo === null || pr?.base?.repo === null) return false;
   const h = pr?.head?.repo?.full_name, b = pr?.base?.repo?.full_name;
   return typeof h !== 'string' || typeof b !== 'string' || h.toLowerCase() === b.toLowerCase();
+}
+
+// The base this checkout was cut from, before it moved. A merge commit (CI) has it as first parent, read with cat-file so a
+// shallow clone is fine; fetch it when missing. Otherwise it is the merge base of HEAD and the base fetched now.
+// null when it cannot be found (shallow history).
+function priorBase(root, baseSha) {
+  try {
+    const parents = git(root, ['cat-file', '-p', 'HEAD']).split('\n').filter((l) => l.startsWith('parent ')).map((l) => l.slice(7).trim());
+    if (parents.length === 2) {
+      try { git(root, ['cat-file', '-e', `${parents[0]}^{commit}`]); } catch { fetchRev(root, [parents[0]]); }
+      return parents[0];
+    }
+    return git(root, ['merge-base', 'HEAD', baseSha]).trim() || null;
+  } catch { return null; }
 }
 
 // Numbers of the open PRs in the same stack as this one: every PR above it (its base chain leads to this head) and
@@ -224,21 +243,21 @@ function openPrs(opts) {
 
   const base = baseOf(baseRef);
   const tree = scan(base.kinds, treeReader(opts.root));
-  const mine = addedOver(tree, base.keys);
   const lines = [];
 
-  // The base may have moved since this tree was checked out. When the base commit is HEAD or one of its parents the tree
-  // holds the base's files and in-tree mode already covers it. Otherwise a number this tree has under another name than
-  // the base's, with the base's name missing here, is a clash with something that merged meanwhile.
-  let covered = false;
-  try {
-    const headSha = git(opts.root, ['rev-parse', 'HEAD']).trim();
-    const parents = git(opts.root, ['cat-file', '-p', 'HEAD']).split('\n').filter((l) => l.startsWith('parent ')).map((l) => l.slice(7).trim());
-    covered = base.sha === headSha || parents.includes(base.sha);
-  } catch { /* no HEAD to compare: check anyway */ }
-  if (!covered) {
+  // What this PR adds is what the tree has that the base it was cut from did not have. A reworded heading adds nothing.
+  const prior = priorBase(opts.root, base.sha);
+  let mine;
+  if (prior === null) {
+    process.stderr.write('warning: the base this checkout was cut from is not in its history (shallow clone?), so the moved-base check is skipped\n');
+    mine = addedOver(tree, base.keys);
+  } else {
+    const priorKeys = new Set(scan(base.kinds, revReader(opts.root, prior)).map(keyId));
+    mine = addedOver(tree, priorKeys);
+    // The base may have moved since: a number this PR adds, which the base now has under another name, is a clash with
+    // something that merged meanwhile.
     const here = new Set(tree.map(ident));
-    for (const e of tree) {
+    for (const e of mine) {
       const theirs = base.keys.get(keyId(e));
       if (!theirs || theirs.some((b) => b.name === e.name) || theirs.some((b) => here.has(ident(b)))) continue;
       lines.push(`${e.kind} number ${e.key}: this PR has ${e.label} and ${baseRef} has ${theirs[0].label}. ${baseRef} moved since this checkout: sync this branch with ${baseRef}, or re-run CI on a fresh merge.`);

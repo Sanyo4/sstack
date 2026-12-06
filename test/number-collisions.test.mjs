@@ -76,6 +76,7 @@ test('bad args print the usage line and exit 1', () => {
 // PR options: base, from, forkAt, headRef (what the API says, if not the branch name), headRepo (a fork),
 // badSha (the API sha is not fetchable), pullFiles (refs/pull/N/head holds a commit with these files),
 // rename [from, to] (a last commit on the head, after other PRs were cut from it).
+// Current PR option: commits (a list of file sets committed on the branch before `files`).
 // Fixture options: config, mainLater (files that land on main after `work` was checked out).
 function fixture({ config = CONFIG, earlyFiles = {}, mainFiles, mainLater, current, prs }) {
   const base = mk();
@@ -97,8 +98,9 @@ function fixture({ config = CONFIG, earlyFiles = {}, mainFiles, mainLater, curre
 
   const apiPr = (pr, sha) => ({
     number: pr.number,
-    base: { ref: pr.base ?? 'main', ...(pr.headRepo ? { repo: { full_name: 'o/r' } } : {}) },
-    head: { ref: pr.headRef ?? pr.ref, sha, ...(pr.headRepo ? { repo: { full_name: pr.headRepo } } : {}) },
+    base: { ref: pr.base ?? 'main', ...(pr.headRepo !== undefined ? { repo: { full_name: 'o/r' } } : {}) },
+    // headRepo: a fork's name, or null for a deleted fork (the API sends head.repo: null)
+    head: { ref: pr.headRef ?? pr.ref, sha, ...(pr.headRepo !== undefined ? { repo: pr.headRepo === null ? null : { full_name: pr.headRepo } } : {}) },
   });
   const api = [];
   for (const pr of prs) {
@@ -129,7 +131,12 @@ function fixture({ config = CONFIG, earlyFiles = {}, mainFiles, mainLater, curre
   });
   git(base, 'clone', origin, work);
   git(work, 'checkout', '-q', '-b', current.ref, ...(current.base ? [`origin/${current.base}`] : []));
-  put(work, current.files);
+  for (const files of current.commits ?? []) {
+    put(work, files);
+    git(work, 'add', '-A');
+    git(work, 'commit', '-m', 'work');
+  }
+  put(work, current.files ?? {});
   api.push(apiPr(current, 'unused'));
   if (mainLater) {
     git(seed, 'checkout', '-q', 'main');
@@ -338,4 +345,114 @@ test('B7: a heading edited on the base does not make old PRs look like they add 
   });
   const r = f.check();
   assert.equal(r.status, 0, r.stderr);
+});
+
+// ---- break-it round 2 ----
+
+test('R2-1: a deleted fork (head.repo null) whose head ref is named like the base is not stacked, both ways', () => {
+  const f = fixture({
+    mainFiles: {},
+    current: { number: 10, ref: 'feat', files: { 'db/0002_feat.sql': '' } },
+    prs: [{
+      number: 20, ref: 'gone', headRef: 'main', headRepo: null, badSha: true,
+      files: { 'db/0005_innocent.sql': '' }, pullFiles: { 'db/0002_fork.sql': '' },
+    }],
+  });
+  const r = f.check();
+  assert.equal(r.status, 4, r.stderr);
+  assert.match(r.stderr, /PR #20/);
+  assert.match(r.stderr, /db\/0002_fork\.sql/);
+  const g = fixture({
+    mainFiles: {},
+    current: { number: 10, ref: 'mine', headRef: 'main', headRepo: null, files: { 'db/0002_mine.sql': '' } },
+    prs: [{ number: 11, ref: 'other', files: { 'db/0002_other.sql': '' } }],
+  });
+  const r2 = g.check();
+  assert.equal(r2.status, 4, r2.stderr);
+  assert.match(r2.stderr, /PR #11/);
+});
+
+const DECISIONS_EARLY = { 'docs/DECISIONS.md': '### D-2 \u00b7 Auth flow\n' };
+const CLARIFIED = { 'docs/DECISIONS.md': '### D-2 \u00b7 Auth flow (clarified)\n' };
+const rebase = (work) => { git(work, 'fetch', '-q', 'origin', 'main'); git(work, 'rebase', '-q', 'FETCH_HEAD'); };
+
+test('R2-2: a heading edit on a fresh one-commit or two-commit branch passes, before and after a rebase', () => {
+  for (const commits of [[CLARIFIED], [{ 'README.md': 'a' }, CLARIFIED]]) {
+    const fresh = fixture({
+      earlyFiles: DECISIONS_EARLY, mainFiles: {},
+      current: { number: 10, ref: 'cur', commits },
+      prs: [],
+    });
+    const r = fresh.check();
+    assert.equal(r.status, 0, `${commits.length} commits: ${r.stderr}`);
+    const moved = fixture({
+      earlyFiles: DECISIONS_EARLY, mainFiles: {}, mainLater: { 'notes.txt': 'x' },
+      current: { number: 10, ref: 'cur', commits },
+      prs: [],
+    });
+    rebase(moved.work);
+    const r2 = moved.check();
+    assert.equal(r2.status, 0, `${commits.length} commits, rebased: ${r2.stderr}`);
+  }
+});
+
+test('R2-3: a README-only PR never fails, whatever the base does to a heading', () => {
+  const f = fixture({
+    earlyFiles: DECISIONS_EARLY, mainFiles: {},
+    mainLater: { 'docs/DECISIONS.md': '### D-2 \u00b7 Auth flow (reworded on main)\n' },
+    current: { number: 10, ref: 'cur', commits: [{ 'README.md': 'a' }], files: { 'README.md': 'b' } },
+    prs: [],
+  });
+  const r = f.check();
+  assert.equal(r.status, 0, r.stderr);
+});
+
+test('R2-2: a CI merge commit (two parents) reads the first parent as the prior base', () => {
+  const mk2 = (mainLater) => {
+    const f = fixture({
+      earlyFiles: DECISIONS_EARLY, mainFiles: {}, mainLater,
+      current: { number: 10, ref: 'cur', commits: [{ 'README.md': 'a' }, CLARIFIED, { 'db/0002_pr10.sql': '' }].slice(0, mainLater['db/0002_pr9.sql'] === undefined ? 2 : 3) },
+      prs: [],
+    });
+    git(f.work, 'checkout', '-q', '-b', 'merge', 'origin/main');
+    git(f.work, 'merge', '--no-ff', '-q', '-m', 'merge', 'cur');
+    return f;
+  };
+  // the base moved on and rewords the heading: a heading edit still adds nothing
+  const ok = mk2({ 'docs/DECISIONS.md': '### D-2 \u00b7 Auth flow (reworded on main)\n' });
+  const r = ok.check();
+  assert.equal(r.status, 0, r.stderr);
+  // the base moved on and took 0002 under another name: this PR's 0002 clashes with it
+  const bad = mk2({ 'db/0002_pr9.sql': '' });
+  const r2 = bad.check();
+  assert.equal(r2.status, 4, r2.stderr);
+  assert.match(r2.stderr, /db\/0002_pr9\.sql/);
+  assert.match(r2.stderr, /db\/0002_pr10\.sql/);
+});
+
+test('R2-2: a shallow CI checkout of a merge commit fetches the first parent; a shallow non-merge checkout warns and checks nothing it cannot know', () => {
+  const f = fixture({
+    earlyFiles: DECISIONS_EARLY, mainFiles: {},
+    mainLater: { 'docs/DECISIONS.md': '### D-2 \u00b7 Auth flow (reworded on main)\n', 'db/0002_pr9.sql': '' },
+    current: { number: 10, ref: 'cur', commits: [{ 'README.md': 'a' }, CLARIFIED, { 'db/0002_pr10.sql': '' }] },
+    prs: [],
+  });
+  const origin = git(f.work, 'remote', 'get-url', 'origin');
+  const shallowOf = (branch) => {
+    const dir = path.join(path.dirname(f.work), `shallow-${branch}`);
+    git(path.dirname(f.work), 'clone', '-q', '--depth', '1', '--no-local', '-b', branch, `file://${f.work}`, dir);
+    git(dir, 'remote', 'set-url', 'origin', origin);
+    return dir;
+  };
+  git(f.work, 'checkout', '-q', '-b', 'merge', 'origin/main');
+  git(f.work, 'merge', '--no-ff', '-q', '-m', 'merge', 'cur');
+  const gh = path.join(path.dirname(f.work), 'fake-gh.sh');
+  const go = (root) => run(['--root', root, '--open-prs', '--pr', '10', '--repo', 'o/r'], { env: { SSTACK_GH: gh } });
+  const r = go(shallowOf('merge'));
+  assert.equal(r.status, 4, r.stderr);
+  assert.match(r.stderr, /db\/0002_pr9\.sql/);
+  assert.doesNotMatch(r.stderr, /D-2/);
+  const r2 = go(shallowOf('cur'));
+  assert.equal(r2.status, 0, r2.stderr);
+  assert.match(r2.stderr, /moved-base check is skipped/);
 });
