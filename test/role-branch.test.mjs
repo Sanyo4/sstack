@@ -198,3 +198,49 @@ test('a role acts for its lead\'s work, not as the lead: no session pause or don
   ok(s.run(['take', 'decision'], { cwd: b, extraEnv: CHILD }));
   ok(s.run(['session', 'pause'], { cwd: h, extraEnv: HUB })); // the session itself still can
 });
+
+// Break-it round 1 (Opus seat): P1 to P3. Each failed at 71cfc68.
+test('P1: the lead keeps committing after the builder branched, and the builder rebases: still the lead\'s', (t) => {
+  const s = setup(t);
+  const l = lead(s);
+  const b = stacked(s, 'feat-build', 'feat-lead');
+  s.write('README.md', 'lead more\n', l);
+  s.commit('lead keeps working', l);
+  s.write('app/clients/[id]/page.tsx', 'export default 3;\n', b);
+  s.commit('builder', b);
+  ok(push(s, b, 'feat-build', CHILD));
+  assert.equal(ownerOf(s, 'feat-build'), 'lead');
+  s.git(['rebase', '-q', 'feat-lead'], b);
+  ok(push(s, b, 'feat-build', CHILD));
+  assert.deepEqual(sessions(s), ['lead']);
+});
+
+test('P2: the lead claims before its first commit; the branch made from it (and renamed) is the lead\'s', (t) => {
+  const s = setup(t);
+  const l = s.worktree('feat-lead');
+  ok(s.run(['session', 'start', 'lead'], { cwd: l, extraEnv: LEAD }));
+  ok(s.run(['claim', 'client-page'], { cwd: l, extraEnv: LEAD }));
+  const b = stacked(s, 'tmp-123', 'feat-lead');
+  s.git(['branch', '-m', 'feat-build'], b); // T3 makes a child's branch, then renames it
+  s.write('app/clients/[id]/page.tsx', 'export default 3;\n', b);
+  s.commit('builder', b);
+  const r = push(s, b, 'feat-build', CHILD);
+  ok(r);
+  assert.match(r.err + r.out, /R1 feat-build is built on feat-lead, so it is lead's/);
+  assert.equal(ownerOf(s, 'feat-build'), 'lead');
+  assert.deepEqual(holders(s, 'client-page'), ['lead']);
+});
+
+test('P3: a role cannot release its lead\'s claims, void its numbers or use the merge queue', (t) => {
+  const s = setup(t);
+  const l = lead(s);
+  const n = s.run(['take', 'migration'], { cwd: l, extraEnv: LEAD }).out.trim();
+  const b = stacked(s, 'feat-build', 'feat-lead');
+  for (const args of [['release', '--all'], ['release', 'client-page'], ['number', 'void', 'migration', n], ['queue', 'enter', '--pr', '7']]) {
+    const r = s.run(args, { cwd: b, extraEnv: CHILD });
+    assert.equal(r.code, 4, `${args.join(' ')}: ${r.all}`);
+    assert.match(r.err, /for session lead itself/);
+  }
+  assert.deepEqual(holders(s, 'client-page'), ['lead']);
+  assert.equal(s.sql("SELECT state FROM numbers WHERE kind = 'migration' AND n = ?", Number(n))[0].state, 'held');
+});
