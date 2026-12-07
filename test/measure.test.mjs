@@ -24,3 +24,11 @@ test('outside a repo with Playwright it measures nothing: exit 2, and says why',
   assert.match(r.stderr, /Playwright not found/);
   assert.equal(r.stdout, '');
 });
+
+test('an unknown flag, a missing value or a bad --repeat-min is a usage error: exit 1', () => {
+  for (const args of [['--url', 'https://example.test/', '--bogus', '1'], ['--url', '--json'], ['--url', 'https://example.test/', '--repeat-min', '1']]) {
+    const r = run(args, empty());
+    assert.equal(r.status, 1, args.join(' '));
+    assert.match(r.stderr, /usage: measure\.mjs/);
+  }
+});

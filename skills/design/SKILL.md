@@ -106,8 +106,8 @@ Run these on the real page during the `prove` skill rung 6.
 7. Count the lines of text in each row. Each line past the first must differ from the rows around it.
 8. Size each input to its answer: a few words get a one-line field, not a multi-line box.
 9. For each decision, count the controls in view. More than 3 needs a reason. The recommended option is named.
-10. Find anything a person needs that shows only on hover. Make it show on focus, in the pane or in the row.
+10. Find anything a person needs that shows only on hover. The measure lists the controls hidden until a hover or focus. Make each one a person needs show on focus, in the pane or in the row.
 11. Count the levels of disclosure to reach each fact. More than 2 needs a reason.
 12. For each folded group, write down what you expect inside from its line alone, then open it. A mismatch fails. The line says what it hides, and its bulk action can be undone.
 13. Five-second check: look at only the first screen and say what the page is for and what to do first. A wrong answer fails.
-14. Measure the page with `measure.mjs` in the `prove` skill's folder, at the largest count and the real viewport, on the change and on the default branch. Put both sets of numbers in `Proof`. A number that rises needs a stated reason. Checks 4 and 6 read their lists from it.
+14. Measure the page with `measure.mjs` in the `prove` skill's folder, at the largest count and the real viewport, on the change and, where the page exists there, on the default branch. Put the numbers in `Proof`. A number that rises needs a stated reason. Checks 4 and 6 read their lists from it.
