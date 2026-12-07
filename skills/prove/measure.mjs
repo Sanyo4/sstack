@@ -48,52 +48,65 @@ function loadPlaywright() {
   return null;
 }
 
-// Runs in the page. Everything a person can see counts, including what they must scroll to.
+// Runs in the page. Counts what a person sees: by layout and style only (never aria-hidden, which
+// hides from screen readers, not from eyes), inside open shadow roots too.
 function collect(repeatMin) {
-  // present: laid out and not hidden from assistive tech. shown: present, and visible without a hover.
-  const present = (el) => {
-    for (let e = el; e && e.nodeType === 1; e = e.parentElement) {
-      if (getComputedStyle(e).display === 'none') return false;
-      if (e.getAttribute('aria-hidden') === 'true' && e !== document.body) return false;
-    }
+  const roots = [document];
+  for (let i = 0; i < roots.length; i++) {
+    for (const el of roots[i].querySelectorAll('*')) if (el.shadowRoot) roots.push(el.shadowRoot);
+  }
+  const deepAll = (sel) => roots.flatMap((r) => [...r.querySelectorAll(sel)]);
+  const up = (e) => e.parentElement || e.getRootNode()?.host || null;
+  const docW = document.documentElement.scrollWidth;
+  // laid out: in the layout, bigger than 1px, and inside the document (not parked off-screen).
+  const laidOut = (el) => {
+    for (let e = el; e; e = up(e)) if (getComputedStyle(e).display === 'none') return false;
     const r = el.getBoundingClientRect();
-    return r.width > 0 && r.height > 0;
+    if (r.width <= 1 || r.height <= 1) return false;
+    return r.right > 0 && r.left < docW && r.bottom + window.scrollY > 0;
   };
+  // shown: laid out, and visible without a hover or focus.
   const shown = (el) => {
-    if (!present(el)) return false;
-    for (let e = el; e && e.nodeType === 1; e = e.parentElement) {
+    if (!laidOut(el)) return false;
+    for (let e = el; e; e = up(e)) {
       const s = getComputedStyle(e);
       if (s.visibility === 'hidden' || Number(s.opacity) === 0) return false;
     }
     return true;
   };
-  // The scroller a person actually scrolls: the document, or the tallest inner scroll area.
+
+  // The scroller a person scrolls: the document, or an inner scroll area that fills most of the
+  // viewport (an app shell). A small log or code box never sets the page's height.
   let scroller = { scroll: document.documentElement.scrollHeight, view: window.innerHeight };
-  for (const el of document.querySelectorAll('*')) {
+  for (const el of deepAll('*')) {
     const s = getComputedStyle(el);
-    if (!/(auto|scroll)/.test(s.overflowY) || el.scrollHeight <= el.clientHeight + 1 || !shown(el)) continue;
+    if (!/(auto|scroll)/.test(s.overflowY) || el.scrollHeight <= el.clientHeight + 1) continue;
+    if (el.clientHeight < window.innerHeight * 0.5 || !shown(el)) continue;
     if (el.scrollHeight > scroller.scroll) scroller = { scroll: el.scrollHeight, view: el.clientHeight };
   }
   const screens = scroller.scroll / Math.max(scroller.view, 1);
 
   const texts = [];
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-    const t = n.textContent.replace(/\s+/g, ' ').trim();
-    const p = n.parentElement;
-    if (t.length < 2 || !p || /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/.test(p.tagName) || !shown(p)) continue;
-    texts.push(t);
+  for (const root of roots) {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const t = n.textContent.replace(/\s+/g, ' ').trim();
+      const p = n.parentElement;
+      if (t.length < 2 || !p || /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/.test(p.tagName) || !shown(p)) continue;
+      texts.push(t);
+    }
   }
   const counts = new Map();
   for (const t of texts) counts.set(t, (counts.get(t) || 0) + 1);
-  const repeated = [...counts].filter(([, c]) => c >= repeatMin).sort((a, b) => b[1] - a[1]);
-  const repeatedNodes = repeated.reduce((s, [, c]) => s + c, 0);
+  const repeated = [...counts].filter(([, c]) => c >= repeatMin).sort((x, y) => y[1] - x[1]);
+  const repeatedNodes = repeated.reduce((n, [, c]) => n + c, 0);
 
+  // A control a person can act on, counted once: a button inside a link is one control.
   const CONTROL = 'a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=link], [role=checkbox], [role=radio], [role=switch], [role=tab], [role=menuitem], [role=combobox], [contenteditable=true]';
-  const all = [...document.querySelectorAll(CONTROL)].filter((el) => !el.closest('[inert]'));
+  const all = deepAll(CONTROL).filter((el) => !el.closest('[inert]') && !el.matches(':disabled, [aria-disabled=true]') && !el.parentElement?.closest(CONTROL));
   const controls = all.filter(shown);
-  // In the page and laid out, but invisible until a hover or focus: the design skill's check 10.
-  const hidden = all.filter((el) => present(el) && !shown(el));
+  // In the layout, but invisible until a hover or focus: the design skill's check 10.
+  const hidden = all.filter((el) => laidOut(el) && !shown(el));
   const label = (el) => (el.getAttribute('aria-label') || el.textContent || el.getAttribute('title') || el.tagName).replace(/\s+/g, ' ').trim().slice(0, 40);
   const hiddenLabels = new Map();
   for (const el of hidden) hiddenLabels.set(label(el), (hiddenLabels.get(label(el)) || 0) + 1);
@@ -129,15 +142,18 @@ async function main() {
       const mod = await import(pathToFileURL(resolve(o.signIn)).href);
       await mod.default(page, { url: o.url });
     }
-    const res = await page.goto(o.url, { waitUntil: 'networkidle', timeout: 90_000 });
+    const res = await page.goto(o.url, { waitUntil: 'load', timeout: 90_000 });
     if (!res || res.status() >= 400) { console.error(`measure: ${o.url} answered ${res ? res.status() : 'nothing'}`); return 2; }
-    // A sign-in that failed, or a redirect, would measure some other page. Refuse instead.
-    if (new URL(page.url()).pathname !== new URL(o.url).pathname) {
+    // Network idle, when the page reaches it: a page that long-polls never does, and is measured anyway.
+    await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => {});
+    if (o.wait) await page.waitForSelector(o.wait, { state: 'attached', timeout: 60_000 });
+    await page.waitForTimeout(1000);
+    // A sign-in that failed, or a redirect (late, or by hash route), would measure some other page.
+    const where = (u) => { const x = new URL(u); return x.pathname + x.hash; };
+    if (where(page.url()) !== where(o.url)) {
       console.error(`measure: asked for ${o.url} but ${page.url()} loaded. Check the sign-in step, or pass the URL the page lands on.`);
       return 2;
     }
-    if (o.wait) await page.waitForSelector(o.wait, { state: 'attached', timeout: 60_000 });
-    await page.waitForTimeout(500);
     const r = { url: page.url(), viewport: o.viewport, ...(await page.evaluate(collect, o.repeatMin)) };
     if (o.shot) await page.screenshot({ path: resolve(o.shot), fullPage: true });
     if (o.json) { console.log(JSON.stringify(r, null, 2)); return 0; }
