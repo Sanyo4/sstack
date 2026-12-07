@@ -110,4 +110,4 @@ Run these on the real page during the `prove` skill rung 6.
 11. Count the levels of disclosure to reach each fact. More than 2 needs a reason.
 12. For each folded group, write down what you expect inside from its line alone, then open it. A mismatch fails. The line says what it hides, and its bulk action can be undone.
 13. Five-second check: look at only the first screen and say what the page is for and what to do first. A wrong answer fails.
-14. Measure the page with `measure.mjs` in the `prove` skill's folder, at the largest count and the real viewport, on the change and, where the page exists there, on the default branch. Put the numbers in `Proof`. A number that rises needs a stated reason. Checks 4 and 6 read their lists from it.
+14. Measure the page with `measure.mjs` in the `prove` skill's folder, at the largest count and the real viewport, on the change and, where the page exists there, on the default branch. Put the numbers in `Proof`. A rise in any number but the data repeat ratio needs a stated reason. Checks 4 and 6 read their lists from it.

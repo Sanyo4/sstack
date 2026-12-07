@@ -85,6 +85,25 @@ function collect(repeatMin) {
   }
   const screens = scroller.scroll / Math.max(scroller.view, 1);
 
+  // A control a person can act on, counted once: a button inside a link is one control.
+  const CONTROL = 'a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=link], [role=checkbox], [role=radio], [role=switch], [role=tab], [role=menuitem], [role=combobox], [contenteditable=true]';
+  // Labels and buttons, or data. A string that is a control's whole name ("Archive") is a label, and
+  // so is text outside any row. In a row (a list item or a table row), text is data when it holds a
+  // digit (a date, a time, an amount) or is not in every row of its list (a name, a state). Text in
+  // every row with no digit ("Saved as the company number") is a label: the design skill's check 4.
+  const norm = (x) => x.replace(/\s+/g, ' ').trim();
+  const ROW = 'li, tr, [role=row], [role=listitem]';
+  const rowTexts = new Map();
+  const kindOf = (p, t) => {
+    const c = p.closest(CONTROL);
+    if (c && norm(c.textContent) === t) return 'label';
+    const row = p.closest(ROW);
+    if (!row || !row.parentElement) return 'label';
+    if (/\d/.test(t)) return 'data';
+    const list = row.parentElement;
+    if (!rowTexts.has(list)) rowTexts.set(list, [...list.children].filter((r) => r.matches(ROW)).map((r) => norm(r.textContent)));
+    return rowTexts.get(list).every((rt) => rt.includes(t)) ? 'label' : 'data';
+  };
   const texts = [];
   for (const root of roots) {
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -92,16 +111,21 @@ function collect(repeatMin) {
       const t = n.textContent.replace(/\s+/g, ' ').trim();
       const p = n.parentElement;
       if (t.length < 2 || !p || /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/.test(p.tagName) || !shown(p)) continue;
-      texts.push(t);
+      texts.push({ t, kind: kindOf(p, t) });
     }
   }
-  const counts = new Map();
-  for (const t of texts) counts.set(t, (counts.get(t) || 0) + 1);
-  const repeated = [...counts].filter(([, c]) => c >= repeatMin).sort((x, y) => y[1] - x[1]);
-  const repeatedNodes = repeated.reduce((n, [, c]) => n + c, 0);
+  const tally = (kind) => {
+    const counts = new Map();
+    const nodes = texts.filter((x) => x.kind === kind);
+    for (const { t } of nodes) counts.set(t, (counts.get(t) || 0) + 1);
+    const repeated = [...counts].filter(([, c]) => c >= repeatMin).map(([text, count]) => ({ text, count, kind }));
+    const repeatedNodes = repeated.reduce((n, x) => n + x.count, 0);
+    return { nodes: nodes.length, repeatedNodes, ratio: nodes.length ? Math.round((repeatedNodes / nodes.length) * 1000) / 1000 : 0, repeated };
+  };
+  const labels = tally('label');
+  const data = tally('data');
+  const repeated = [...labels.repeated, ...data.repeated].sort((x, y) => y.count - x.count);
 
-  // A control a person can act on, counted once: a button inside a link is one control.
-  const CONTROL = 'a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=link], [role=checkbox], [role=radio], [role=switch], [role=tab], [role=menuitem], [role=combobox], [contenteditable=true]';
   const all = deepAll(CONTROL).filter((el) => !el.closest('[inert]') && !el.matches(':disabled, [aria-disabled=true]') && !el.parentElement?.closest(CONTROL));
   const controls = all.filter(shown);
   // Hidden until shown (a hover, a focus or a press): the design skill's check 10.
@@ -134,10 +158,13 @@ function collect(repeatMin) {
 
   return {
     screens: Math.round(screens * 100) / 100,
-    textNodes: texts.length,
-    repeatRatio: texts.length ? Math.round((repeatedNodes / texts.length) * 1000) / 1000 : 0,
-    repeatedNodes,
-    repeated: repeated.slice(0, 15).map(([text, count]) => ({ text: text.slice(0, 80), count })),
+    textNodes: labels.nodes,
+    repeatRatio: labels.ratio,
+    repeatedNodes: labels.repeatedNodes,
+    dataNodes: data.nodes,
+    dataRepeatRatio: data.ratio,
+    dataRepeatedNodes: data.repeatedNodes,
+    repeated: repeated.slice(0, 15).map((x) => ({ ...x, text: x.text.slice(0, 80) })),
     controls: controls.length,
     controlsFirstScreen: firstScreen,
     controlsPerScreen: Math.round((controls.length / Math.max(screens, 1)) * 10) / 10,
@@ -184,12 +211,13 @@ async function main() {
     if (o.shot) await page.screenshot({ path: resolve(o.shot), fullPage: true });
     if (o.json) { console.log(JSON.stringify(r, null, 2)); return 0; }
     console.log(`${r.url} at ${r.viewport}`);
-    console.log(`repeat ratio      ${r.repeatRatio}  (${r.repeatedNodes} of ${r.textNodes} text nodes say a thing ${o.repeatMin}+ times)`);
+    console.log(`repeat ratio      ${r.repeatRatio}  (labels and buttons: ${r.repeatedNodes} of ${r.textNodes} say a thing ${o.repeatMin}+ times)`);
+    console.log(`data repeats      ${r.dataRepeatRatio}  (row data: ${r.dataRepeatedNodes} of ${r.dataNodes}; reported, not a gate)`);
     console.log(`controls / screen ${r.controlsPerScreen}  (${r.controls} controls, ${r.controlsFirstScreen} in the first screen)`);
     console.log(`screens of height ${r.screens}`);
     console.log(`hidden controls   ${r.hiddenControls}  (in the page, hidden until a hover, focus or press shows them)`);
     if (r.repeated.length) console.log('top repeats:');
-    for (const x of r.repeated) console.log(`  ${String(x.count).padStart(4)}x  ${x.text}`);
+    for (const x of r.repeated) console.log(`  ${String(x.count).padStart(4)}x  ${x.kind === 'data' ? '(data) ' : ''}${x.text}`);
     if (r.hidden.length) console.log('hidden controls:');
     for (const x of r.hidden) console.log(`  ${String(x.count).padStart(4)}x  ${x.text}`);
     return 0;
