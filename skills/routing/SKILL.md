@@ -16,13 +16,13 @@ The lead is the main session. It plans, splits, briefs, reviews, verifies and re
 | Reading charts, spreadsheets, diagrams and financial models | builder | either: Opus 5.5, high or Gemini 4 Neon, high |
 | Code review, audit, break-it adversary | reviewer | Gemini 4 Neon, high |
 | Judging screenshots against the intent | reviewer | Opus 5.5, high |
-| Critiquing screens for overwhelm: repetition, text density, scroll length | reviewer | Gemini 4 Neon, high; Sonnet 5.5, high as the Claude fallback |
+| Explaining a page's measured numbers for overwhelm: repetition, controls, scroll length (prove rung 6) | reviewer | Gemini 4 Neon, high; Sonnet 5.5, high as the Claude fallback |
 | Walking a flow as the user and deciding each step from the screen (prove rung 7) | reviewer | Opus 5.5, high |
 | One scoped change with a clear done condition | worker | Sonnet 5.5, high, or Gemini 4 Neon, high when Claude is behind pace |
 | Copywriting: UI copy, docs, PR descriptions, release notes, client drafts | copy | Gemini 4 Neon, high |
 | Research, comparisons, current facts, design patterns | researcher | Gemini 4 Neon, high |
 | Bulk reading, grep, summarising logs or many files, classifying many items | scout | Haiku 5.5, medium |
-| Run tests, builds, scripts or a UI click-through and report the result | runner | Haiku 5.5, medium |
+| Run tests, builds, scripts or a UI click-through and report the result, including the page measure (prove rung 6) | runner | Haiku 5.5, medium |
 | Design decisions: system-wide rules, state models, a general fix that changes every agent, a plan before a large build. Also the hardest problems, or the builder failed twice | architect | Fable 5.2, high |
 
 Pace rule for "either" rows: apply it from the usage numbers the user gives in a request or earlier in the session (percent left and time to reset, per plan). A vendor is behind pace when its share of weekly usage left is lower than its share of the week left. An "either" row goes to the vendor that is further ahead of pace. A row that switches "when behind pace" moves only when its first vendor is behind pace. With no numbers given, take the first-listed model. Name the numbers that decided each "either" row in the report.
