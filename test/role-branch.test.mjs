@@ -244,3 +244,35 @@ test('P3: a role cannot release its lead\'s claims, void its numbers or use the 
   assert.deepEqual(holders(s, 'client-page'), ['lead']);
   assert.equal(s.sql("SELECT state FROM numbers WHERE kind = 'migration' AND n = ?", Number(n))[0].state, 'held');
 });
+
+test('a session that forgot session start: the push names the adoption, and session start then takes the branch, and its push clashes', (t) => {
+  const s = setup(t);
+  lead(s);
+  const b = stacked(s, 'feat-mine', 'feat-lead');
+  s.write('README.md', 'mine\n', b);
+  s.commit('mine', b);
+  const MINE = { T3CODE_THREAD_ID: 'MINE-THREAD' };
+  const r = push(s, b, 'feat-mine', MINE);
+  ok(r);
+  assert.match(r.err + r.out, /R1 feat-mine is built on feat-lead, so it is lead's/);
+  ok(s.run(['session', 'start', 'mine'], { cwd: b, extraEnv: MINE }));
+  assert.equal(ownerOf(s, 'feat-mine'), 'mine');
+  assert.equal(s.sql("SELECT role_of FROM branches WHERE branch = 'feat-mine'")[0].role_of, null);
+  s.write('app/clients/[id]/page.tsx', 'export default 8;\n', b);
+  s.commit('mine edits the page', b);
+  const r2 = push(s, b, 'feat-mine', MINE);
+  assert.equal(r2.code, 3, r2.all);
+  assert.match(r2.err, /client-page is held by lead/);
+});
+
+test('a state file made before branches.role_of gets the column, and adoption works on it', (t) => {
+  const s = setup(t);
+  s.sql('ALTER TABLE branches DROP COLUMN role_of'); // the old schema
+  lead(s);
+  const b = stacked(s, 'feat-build', 'feat-lead');
+  s.write('app/clients/[id]/page.tsx', 'export default 3;\n', b);
+  s.commit('builder', b);
+  ok(push(s, b, 'feat-build', CHILD));
+  assert.equal(ownerOf(s, 'feat-build'), 'lead');
+  assert.ok(s.sql("SELECT role_of FROM branches WHERE branch = 'feat-build'")[0].role_of);
+});
