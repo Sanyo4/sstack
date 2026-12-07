@@ -57,13 +57,12 @@ function collect(repeatMin) {
   }
   const deepAll = (sel) => roots.flatMap((r) => [...r.querySelectorAll(sel)]);
   const up = (e) => e.parentElement || e.getRootNode()?.host || null;
-  const docW = document.documentElement.scrollWidth;
-  // laid out: in the layout, bigger than 1px, and inside the document (not parked off-screen).
+  // laid out: in the layout, bigger than 1px, and not parked off the page's left or top edge.
   const laidOut = (el) => {
     for (let e = el; e; e = up(e)) if (getComputedStyle(e).display === 'none') return false;
     const r = el.getBoundingClientRect();
     if (r.width <= 1 || r.height <= 1) return false;
-    return r.right > 0 && r.left < docW && r.bottom + window.scrollY > 0;
+    return r.right > 0 && r.bottom + window.scrollY > 0;
   };
   // shown: laid out, and visible without a hover or focus.
   const shown = (el) => {
@@ -105,8 +104,29 @@ function collect(repeatMin) {
   const CONTROL = 'a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=link], [role=checkbox], [role=radio], [role=switch], [role=tab], [role=menuitem], [role=combobox], [contenteditable=true]';
   const all = deepAll(CONTROL).filter((el) => !el.closest('[inert]') && !el.matches(':disabled, [aria-disabled=true]') && !el.parentElement?.closest(CONTROL));
   const controls = all.filter(shown);
-  // In the layout, but invisible until a hover or focus: the design skill's check 10.
-  const hidden = all.filter((el) => laidOut(el) && !shown(el));
+  // Hidden until shown (a hover, a focus or a press): the design skill's check 10.
+  // Also what a :hover or :focus rule reveals (Tailwind's group-hover too): a rule that sets display,
+  // opacity or visibility, on an element that is hidden now. A rule that only recolours reveals nothing.
+  const revealed = new Set();
+  const walkRules = (rules) => { for (const rule of rules) {
+    if (rule.cssRules) walkRules(rule.cssRules);
+    if (!rule.selectorText || !/:(hover|focus)/.test(rule.selectorText)) continue;
+    if (!rule.style || !['display', 'opacity', 'visibility'].some((k) => rule.style.getPropertyValue(k))) continue;
+    for (const sel of rule.selectorText.split(',')) {
+      if (!/:(hover|focus)/.test(sel)) continue;
+      try {
+        for (const el of deepAll(sel.replace(/:(hover|focus-within|focus-visible|focus)\b/g, ''))) {
+          const cs = getComputedStyle(el);
+          if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) revealed.add(el);
+        }
+      } catch { /* a selector the browser cannot query */ }
+    }
+  } };
+  for (const sheet of [...document.styleSheets, ...roots.slice(1).flatMap((r) => [...(r.adoptedStyleSheets || []), ...r.styleSheets])]) {
+    try { walkRules(sheet.cssRules); } catch { /* a cross-origin sheet */ }
+  }
+  const byRule = (el) => { for (let e = el; e; e = up(e)) if (revealed.has(e)) return true; return false; };
+  const hidden = all.filter((el) => !shown(el) && (laidOut(el) || byRule(el)));
   const label = (el) => (el.getAttribute('aria-label') || el.textContent || el.getAttribute('title') || el.tagName).replace(/\s+/g, ' ').trim().slice(0, 40);
   const hiddenLabels = new Map();
   for (const el of hidden) hiddenLabels.set(label(el), (hiddenLabels.get(label(el)) || 0) + 1);
@@ -144,16 +164,22 @@ async function main() {
     }
     const res = await page.goto(o.url, { waitUntil: 'load', timeout: 90_000 });
     if (!res || res.status() >= 400) { console.error(`measure: ${o.url} answered ${res ? res.status() : 'nothing'}`); return 2; }
-    // Network idle, when the page reaches it: a page that long-polls never does, and is measured anyway.
-    await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => {});
-    if (o.wait) await page.waitForSelector(o.wait, { state: 'attached', timeout: 60_000 });
-    await page.waitForTimeout(1000);
     // A sign-in that failed, or a redirect (late, or by hash route), would measure some other page.
-    const where = (u) => { const x = new URL(u); return x.pathname + x.hash; };
-    if (where(page.url()) !== where(o.url)) {
+    // The hash counts only when the URL asked for has one: a router may add "#/" by itself.
+    const where = (u) => { const x = new URL(u); return x.pathname + (new URL(o.url).hash ? x.hash : ''); };
+    const samePage = () => {
+      if (where(page.url()) === where(o.url)) return true;
       console.error(`measure: asked for ${o.url} but ${page.url()} loaded. Check the sign-in step, or pass the URL the page lands on.`);
-      return 2;
-    }
+      return false;
+    };
+    // Network idle, or the --wait element: a page still loading its data gives no number. A page
+    // that polls for ever never goes idle, so it needs --wait for the element its data fills.
+    const idle = await page.waitForLoadState('networkidle', { timeout: 10_000 }).then(() => true, () => false);
+    if (!samePage()) return 2;
+    if (o.wait) await page.waitForSelector(o.wait, { state: 'attached', timeout: 60_000 });
+    else if (!idle) { console.error('measure: the network was still busy after 10s. Pass --wait <selector> for an element the loaded page shows.'); return 2; }
+    await page.waitForTimeout(1000);
+    if (!samePage()) return 2;
     const r = { url: page.url(), viewport: o.viewport, ...(await page.evaluate(collect, o.repeatMin)) };
     if (o.shot) await page.screenshot({ path: resolve(o.shot), fullPage: true });
     if (o.json) { console.log(JSON.stringify(r, null, 2)); return 0; }
@@ -161,7 +187,7 @@ async function main() {
     console.log(`repeat ratio      ${r.repeatRatio}  (${r.repeatedNodes} of ${r.textNodes} text nodes say a thing ${o.repeatMin}+ times)`);
     console.log(`controls / screen ${r.controlsPerScreen}  (${r.controls} controls, ${r.controlsFirstScreen} in the first screen)`);
     console.log(`screens of height ${r.screens}`);
-    console.log(`hidden controls   ${r.hiddenControls}  (laid out but invisible until a hover or focus)`);
+    console.log(`hidden controls   ${r.hiddenControls}  (in the page, hidden until a hover, focus or press shows them)`);
     if (r.repeated.length) console.log('top repeats:');
     for (const x of r.repeated) console.log(`  ${String(x.count).padStart(4)}x  ${x.text}`);
     if (r.hidden.length) console.log('hidden controls:');
