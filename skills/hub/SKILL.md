@@ -25,7 +25,7 @@ Branch first. Then run `sstack session start <name> [--lead <lead thread>]` from
 
 The tool knows who is calling from your branch, and in T3 from your thread (`T3CODE_THREAD_ID`). On the default branch outside T3 it cannot tell. There, set `SSTACK_SESSION=<name>` or pass `--as <name>` on each command.
 
-Roles do not claim, take numbers or push. The session that owns the branch does. A role runs `sstack run-check` only when its brief names it.
+A role never runs `sstack session start`. A builder works on a branch made from its session's branch. The tool then counts the builder's push, `take` and `claim` as that session's, so a builder never clashes with its own lead. Brief each builder to branch from your branch. A builder branched from the default branch looks like a stranger to the tool, and its push clashes with you. A role never runs `session pause`, `session done` or a hub command. A role runs `sstack run-check` only when its brief names it.
 
 ## Areas
 
