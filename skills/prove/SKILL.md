@@ -51,7 +51,7 @@ A monorepo or a mixed repo adds a root `check` script or a `check` make target i
 2. Find the feature files whose `paths` match the diff. Read them. They name the entry points and the end states.
 3. Run the skill's Doctor step. A proof against a stale build is not proof.
 4. Drive every entry point the feature file lists that the change can affect, and the success, cancel, error and empty paths. Use the real user path: clicks, keys, routes, commands. An internal function or a test-only endpoint is not the proof.
-5. Capture the action and the end state. Check the side effects too: rows written, files made, messages queued.
+5. Capture the action and the end state. Load the largest count of items a real user has, not 3 rows, and take full-page screenshots, so rung 6 judges the page a real user scrolls. Check the side effects too: rows written, files made, messages queued.
 6. Dispatch `runner` for a long click-through, with the exact steps. You read its report.
 7. Run the skill's Cleanup step. Evidence survives cleanup.
 
@@ -62,8 +62,9 @@ Drive only the data that the verify skill's Data section allows. If that section
 1. Save each screenshot where the verify skill's Evidence section says.
 2. Dispatch `reviewer` (on the model the routing table names for judging screenshots) with the screenshot paths, the goal in one sentence and the feature file. Ask what each screenshot shows, whether it meets the goal, and what is broken or odd anywhere on the page, not only in the changed part. Give the goal, not the answer you hope for.
 3. For a dense screen, send crops as well as the full page.
-4. Write down each verdict: pass or fail, and what the reviewer saw.
-5. A fail goes back to the build. Never judge the same screenshot again to get a pass.
+4. Then dispatch the overwhelm critic: a second `reviewer`, on the model the routing table names for overwhelm, with the same screenshots and crops, the viewport size and the item count. Write the `design` skill's "Say it once" rule and its checks 4 to 8 into the brief; a role cannot load the skill. Ask only whether the page overwhelms, with pass or fail per check and the evidence: each repeated string with its count, each row line that restates a neighbour or the group, the page height in screens. If both reviewers ran in one model family (a fallback took the critic off Gemini, or every role runs on the session's model), say so in `Proof`.
+5. Write down each verdict: pass or fail, and what the reviewer saw.
+6. A fail from either reviewer goes back to the build. Never judge the same screenshot again to get a pass.
 
 Run the "Before shipping" check from the `design` skill on the real page here.
 
