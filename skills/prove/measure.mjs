@@ -57,12 +57,22 @@ function collect(repeatMin) {
   }
   const deepAll = (sel) => roots.flatMap((r) => [...r.querySelectorAll(sel)]);
   const up = (e) => e.parentElement || e.getRootNode()?.host || null;
-  // laid out: in the layout, bigger than 1px, and not parked off the page's left or top edge.
+  // laid out: in the layout, bigger than 1px, and not clipped away. An ancestor that clips (overflow
+  // hidden or clip) cuts the box; one that scrolls does not, since a person can scroll to it. A fixed
+  // box is cut by the viewport. The page's own left and top edges cut everything.
   const laidOut = (el) => {
-    for (let e = el; e; e = up(e)) if (getComputedStyle(e).display === 'none') return false;
     const r = el.getBoundingClientRect();
     if (r.width <= 1 || r.height <= 1) return false;
-    return r.right > 0 && r.bottom + window.scrollY > 0;
+    let box = { l: r.left, t: r.top, rt: r.right, b: r.bottom };
+    const cut = (c) => { box = { l: Math.max(box.l, c.left), t: Math.max(box.t, c.top), rt: Math.min(box.rt, c.right), b: Math.min(box.b, c.bottom) }; };
+    for (let e = el; e; e = up(e)) {
+      const s = getComputedStyle(e);
+      if (s.display === 'none') return false;
+      if (e !== el && (/(hidden|clip)/.test(s.overflowX) || /(hidden|clip)/.test(s.overflowY)) && e !== document.documentElement) cut(e.getBoundingClientRect());
+      if (s.position === 'fixed') cut({ left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight });
+    }
+    cut({ left: -window.scrollX, top: -window.scrollY, right: Infinity, bottom: Infinity });
+    return box.rt - box.l > 1 && box.b - box.t > 1;
   };
   // shown: laid out, and visible without a hover or focus.
   const shown = (el) => {
@@ -87,22 +97,31 @@ function collect(repeatMin) {
 
   // A control a person can act on, counted once: a button inside a link is one control.
   const CONTROL = 'a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=link], [role=checkbox], [role=radio], [role=switch], [role=tab], [role=menuitem], [role=combobox], [contenteditable=true]';
-  // Labels and buttons, or data. A string that is a control's whole name ("Archive") is a label, and
-  // so is text outside any row. In a row (a list item or a table row), text is data when it holds a
-  // digit (a date, a time, an amount) or is not in every row of its list (a name, a state). Text in
-  // every row with no digit ("Saved as the company number") is a label: the design skill's check 4.
+  // Labels and buttons, or data. Text outside any row is a label. In a row (a list item or a table
+  // row), text that is the same in every row like it is a label ("Saved as the company number",
+  // "Archive"), as the design skill's check 4 says: a row's own data counts only when it differs. So
+  // is a control's whole name with no digit ("Change" on some rows). The rest is data: names, states,
+  // and dates, times and amounts, even when one is a link. Rows like it share the tag and class, and a
+  // table row needs a data cell, so a group header or a header row is not one of them.
   const norm = (x) => x.replace(/\s+/g, ' ').trim();
   const ROW = 'li, tr, [role=row], [role=listitem]';
   const rowTexts = new Map();
   const kindOf = (p, t) => {
-    const c = p.closest(CONTROL);
-    if (c && norm(c.textContent) === t) return 'label';
     const row = p.closest(ROW);
     if (!row || !row.parentElement) return 'label';
-    if (/\d/.test(t)) return 'data';
-    const list = row.parentElement;
-    if (!rowTexts.has(list)) rowTexts.set(list, [...list.children].filter((r) => r.matches(ROW)).map((r) => norm(r.textContent)));
-    return rowTexts.get(list).every((rt) => rt.includes(t)) ? 'label' : 'data';
+    const key = `${row.tagName}.${row.className}`;
+    if (!rowTexts.has(row.parentElement)) rowTexts.set(row.parentElement, new Map());
+    const byKind = rowTexts.get(row.parentElement);
+    if (!byKind.has(key)) {
+      byKind.set(key, [...row.parentElement.children]
+        .filter((r) => r.matches(ROW) && `${r.tagName}.${r.className}` === key && (r.tagName !== 'TR' || r.querySelector('td, [role=cell], [role=gridcell]')))
+        .map((r) => norm(r.textContent)));
+    }
+    const like = byKind.get(key);
+    if (like.length > 1 && like.every((rt) => rt.includes(t))) return 'label';
+    const c = p.closest(CONTROL);
+    if (c && norm(c.textContent) === t && !/\d/.test(t)) return 'label';
+    return 'data';
   };
   const texts = [];
   for (const root of roots) {
@@ -128,20 +147,26 @@ function collect(repeatMin) {
 
   const all = deepAll(CONTROL).filter((el) => !el.closest('[inert]') && !el.matches(':disabled, [aria-disabled=true]') && !el.parentElement?.closest(CONTROL));
   const controls = all.filter(shown);
-  // Hidden until shown (a hover, a focus or a press): the design skill's check 10.
-  // Also what a :hover or :focus rule reveals (Tailwind's group-hover too): a rule that sets display,
-  // opacity or visibility, on an element that is hidden now. A rule that only recolours reveals nothing.
+  // Laid out but invisible, or shown only by a hover or focus rule: the design skill's check 10.
+  // Also what a :hover or :focus rule reveals (Tailwind's group-hover too): the rule must undo what hides
+  // the element now (display none, visibility hidden, opacity 0). A rule that recolours or dims reveals nothing.
   const revealed = new Set();
-  const walkRules = (rules) => { for (const rule of rules) {
-    if (rule.cssRules) walkRules(rule.cssRules);
-    if (!rule.selectorText || !/:(hover|focus)/.test(rule.selectorText)) continue;
-    if (!rule.style || !['display', 'opacity', 'visibility'].some((k) => rule.style.getPropertyValue(k))) continue;
-    for (const sel of rule.selectorText.split(',')) {
+  // Nested rules (CSS nesting, Tailwind v4) take their parent's selector: "&" stands for it, and a
+  // rule with no "&" is a descendant of it. A nested @media or bare declarations keep the parent's.
+  const reveals = (st) => st && ['display', 'opacity', 'visibility'].some((k) => st.getPropertyValue(k));
+  const walkRules = (rules, parent = '') => { for (const rule of rules) {
+    const own = rule.selectorText;
+    const full = !own ? parent : !parent ? own : own.split(',').map((x) => (x.includes('&') ? x.replace(/&/g, `:is(${parent})`) : `:is(${parent}) ${x.trim()}`)).join(',');
+    if (rule.cssRules) walkRules(rule.cssRules, full);
+    if (!full || !/:(hover|focus)/.test(full) || !reveals(rule.style)) continue;
+    for (const sel of full.split(/,(?![^(]*\))/)) {
       if (!/:(hover|focus)/.test(sel)) continue;
       try {
         for (const el of deepAll(sel.replace(/:(hover|focus-within|focus-visible|focus)\b/g, ''))) {
-          const cs = getComputedStyle(el);
-          if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) revealed.add(el);
+          const cs = getComputedStyle(el); const st = rule.style;
+          if ((cs.display === 'none' && st.display && st.display !== 'none')
+            || (cs.visibility === 'hidden' && st.visibility === 'visible')
+            || (Number(cs.opacity) === 0 && st.opacity && Number(st.opacity) > 0)) revealed.add(el);
         }
       } catch { /* a selector the browser cannot query */ }
     }
@@ -193,7 +218,8 @@ async function main() {
     if (!res || res.status() >= 400) { console.error(`measure: ${o.url} answered ${res ? res.status() : 'nothing'}`); return 2; }
     // A sign-in that failed, or a redirect (late, or by hash route), would measure some other page.
     // The hash counts only when the URL asked for has one: a router may add "#/" by itself.
-    const where = (u) => { const x = new URL(u); return x.pathname + (new URL(o.url).hash ? x.hash : ''); };
+    const asked = new URL(o.url).hash;
+    const where = (u) => { const x = new URL(u); return x.pathname + (asked ? x.hash : ['', '#', '#/'].includes(x.hash) ? '' : x.hash); };
     const samePage = () => {
       if (where(page.url()) === where(o.url)) return true;
       console.error(`measure: asked for ${o.url} but ${page.url()} loaded. Check the sign-in step, or pass the URL the page lands on.`);
@@ -215,7 +241,7 @@ async function main() {
     console.log(`data repeats      ${r.dataRepeatRatio}  (row data: ${r.dataRepeatedNodes} of ${r.dataNodes}; reported, not a gate)`);
     console.log(`controls / screen ${r.controlsPerScreen}  (${r.controls} controls, ${r.controlsFirstScreen} in the first screen)`);
     console.log(`screens of height ${r.screens}`);
-    console.log(`hidden controls   ${r.hiddenControls}  (in the page, hidden until a hover, focus or press shows them)`);
+    console.log(`hidden controls   ${r.hiddenControls}  (laid out but invisible, or shown only by a hover or focus rule)`);
     if (r.repeated.length) console.log('top repeats:');
     for (const x of r.repeated) console.log(`  ${String(x.count).padStart(4)}x  ${x.kind === 'data' ? '(data) ' : ''}${x.text}`);
     if (r.hidden.length) console.log('hidden controls:');
