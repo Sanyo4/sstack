@@ -30,6 +30,8 @@ Write two lines before any tool call that changes a file:
 
 If the goal is unclear in a way that changes the result, ask one question. Otherwise state your assumption and go.
 
+In a repo with `.sstack/shared.json`, check whether the hub is on, as the `hub` skill says. When it is on, branch first, then run `sstack session start <name>`, with the session name your brief gives, or your branch name. Claim each area when you start editing that part.
+
 ## 2. Pick a flow
 
 | The task is | Flow |
@@ -111,6 +113,7 @@ One message, goal first. With a lead, send it to the lead's thread as well as en
 - Decisions you made for the user.
 - Whether the merge deploys, as far as you can tell from the repo (its workflows, its platform config, its instruction file), and what needs their yes next, such as a manual deploy or a migration.
 - What went to the backlog.
+- When the hub is on: the sessions that `sstack queue done` listed. Then run `sstack session done` when all your PRs have merged or closed, or `sstack session pause` while any is still open.
 
 ## Stop only for
 
@@ -118,5 +121,6 @@ One message, goal first. With a lead, send it to the lead's thread as well as en
 - A proof you cannot get.
 - A hold, or a merge check you cannot make pass.
 - A goal that is ambiguous in a way that changes the result.
+- A clash that `sstack` reports with exit 3. Send its text to the lead as it is, with the holder's name, and work on another part while you wait.
 
 With a lead, send the question to the lead's thread, as "Who you answer to" says. Without one, ask with the question tool, so the thread shows that it waits. Put the PR link, the blocker and your recommendation in the question. If no question tool exists or no answer comes, take the safe path: leave the PR open and start your final message with the question.

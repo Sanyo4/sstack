@@ -1,6 +1,6 @@
 # S Stack
 
-How I build with coding agents. Eight skills and one page of always-on rules, in plain Markdown. They work in Claude Code and Antigravity, and use [T3 Code](https://github.com/pingdotgg/t3code) features when they are there.
+How I build with coding agents. Nine skills and one page of always-on rules, in plain Markdown, plus one small command-line tool. They work in Claude Code and Antigravity, and use [T3 Code](https://github.com/pingdotgg/t3code) features when they are there.
 
 The rules in one breath: restate the goal and the smallest change. Fix the class of bug, not the case. Prove it on the real thing. Let adversaries try to break it. Ship it as a PR. Route each job to the model that is best at it.
 
@@ -16,12 +16,13 @@ The rules in one breath: restate the goal and the smallest change. Fix the class
 | `encode` | (automatic on corrections) | Turns a repeated correction into structure: architecture, then types, then a check |
 | `design` | "design this", "mock it" | Show, don't tell: research real apps, mock the page, cut instruction text |
 | `routing` | (automatic on delegation) | Roles, the model table, the role briefs, and how to dispatch in each runtime |
+| `hub` | "sstack", "claim", "take a number" | Parallel sessions on one machine share area claims, numbers, the merge turn and the check slot through `bin/sstack` |
 
 `rules/AGENTS.md` holds the always-on rules: working style, shipping, what needs your yes, parallel sessions, and your settings.
 
 ## Install
 
-You need git and the GitHub CLI signed in (`gh auth login`). Clone the repo once:
+You need git, the GitHub CLI signed in (`gh auth login`) and Node 22.13 or later. The `sstack` tool uses Node's built-in SQLite and has no other dependencies. It is tested on macOS; on Windows the check slot cannot see a process group. Clone the repo once:
 
 ```sh
 git clone https://github.com/Sanyo4/sstack ~/.sstack
@@ -111,6 +112,10 @@ These catch the common forms of a push to the default branch, a hook skip, an ad
 | Rule | Enforced by |
 |---|---|
 | In T3 Code, a session never ends its turn while a background command it waits on still runs, unless the task ID went to `t3_background_wait` (T3 settles a thread on its own and kills unmarked commands, by design) | `hooks/background-wait.mjs` (Stop hook, Claude Code only; tests in `hooks/background-wait.test.mjs`, run with `node --test hooks/`) |
+| One full check at a time on the machine, up to the Check slots setting | `sstack run-check` (slot table in the state file; tests in `test/run-check.test.mjs`) |
+| At most one holder of a `one` area, and the loser is told who holds it | `sstack claim` and the pre-push hook `sstack check` (unique index on claims; tests in `test/races.test.mjs`) |
+| Every migration and decision number comes from the tool, and none is used twice | `sstack take`, `sstack check` at push, and `checks/number-collisions.mjs` in the repo's check and CI |
+| One PR per repo holds the merge turn | `sstack queue` (unique index on the queue; tests in `test/queue.test.mjs`), read by the `ship` merge checks |
 
 ## Credits
 
