@@ -13,6 +13,10 @@ This works in any repo and on any surface. Read the product's stack, components 
 
 The screen shows the true state. When a state should not exist, fix the state. Never explain around it.
 
+## Say it once
+
+A page that repeats itself overwhelms, even when every line on it is true. Say a thing once, at the highest level where it is true: a fact about every row goes in the group's heading, a fact about the whole page goes in the page's heading. A row shows only what differs from its neighbours. Detail lives on demand, in a side pane, on hover or on focus. Design for the largest count a real user has, not for 3 rows. Checks 4 to 8 in "Before shipping" test this rule.
+
 ## Cut on sight
 
 - Usage instructions: "Scroll to...", "Click to...", "Tap to...", "Hover to...", "Swipe...", "Drag...", "Use the arrow keys...".
@@ -57,9 +61,9 @@ Use this method for every build or change that touches a UI. The mock comes befo
 4. Judge the whole page, not one component. Show the component inside the real page, with whatever sits above and below it. A part that looks right alone can clash with what sits under it, and the fix is often to merge the two.
 5. Give each page one purpose. Check every proposal against the product's page map, and do not repeat one page's job on another.
 6. Show the full page as a mock in the real app frame, that the user can open in a browser. Cite the saved picks it draws on. If the user asked to review the mock, post it and stop as the `s-mode` skill "Stop only for" says. Otherwise post it, and build from it.
-7. A role or another session cannot see this skill. Write steps 1 to 6 into the brief of any role that builds or changes UI, with the rules of this skill that the work touches.
+7. A role or another session cannot see this skill. Write steps 1 to 6 into the brief of any role that builds or changes UI, with "Say it once" and its checks, and the other rules of this skill that the work touches.
 
-After the build, prove it with the `prove` skill rung 6: screenshots of the real page, judged with vision against the goal and the approved mock. When a person decides something on the screen, also climb rung 7: walk the flow as the user and decide each step from the screen alone.
+After the build, prove it with the `prove` skill rung 6: screenshots of the real page, judged with vision against the goal and the approved mock, and judged again by a separate critic for overwhelm only. When a person decides something on the screen, also climb rung 7: walk the flow as the user and decide each step from the screen alone.
 
 ## Copy a customer reads
 
@@ -82,3 +86,8 @@ Run these on the real page during the `prove` skill rung 6.
 1. Read every visible string on the page. For each, ask whether someone who never sees it would be worse off. If not, delete it.
 2. Grep the built page's visible copy for: scroll, click, tap, hover, swipe, drag, "use the", "as you", "here you can". Each hit needs a reason to stay.
 3. Check the replacement affordance actually shows: open the page cold, do not touch anything for two seconds, and see whether it is obvious what moves.
+4. Load the page with the largest count a real user has. Find every visible string that appears in 3 or more rows and is not that row's own data (its name, amount, date or state when it differs). Cut it, or lift it to the group's heading. A link or button on every row counts: make the row itself the target, or give the group one action.
+5. Cut per-row metadata that restates the row's label or its group, such as "Ready" on each row under a heading that says "26 ready".
+6. Measure the page height in screens at that count. Each screen past the first needs a reason: something on it the person would miss. Fold, group or move the rest to a side pane.
+7. Count the lines of text in each row. Each line past the first must differ from the rows around it.
+8. Size each input to its answer: a few words get a one-line field, not a multi-line box.

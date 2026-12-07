@@ -63,6 +63,7 @@ A model alias (`opus`, `sonnet`) follows the newest model. Pin a full ID (for ex
 ## Gemini
 
 - Gemini 4 Neon is the one Gemini model T3 offers for Antigravity (`gemini-4-neon`). Its thinking level is `thought_level`: `low`, `medium`, `high` or `xhigh`. There is no `max`, so `xhigh` is the top of the ladder.
+- The overwhelm critic runs on Neon so that its model family differs from the Opus screenshot judge's: a second family misses different things. Sonnet is its Claude fallback.
 - In the routing table Neon runs at high. With Antigravity as the only vendor, every role runs on Neon: scout and runner at medium, the rest at high.
 
 ### Effort data
