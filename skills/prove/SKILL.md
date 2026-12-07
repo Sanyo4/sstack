@@ -20,8 +20,8 @@ Climb as far as the change reaches. Every rung can fail.
 | 3. Tests | the behaviour holds | the related tests, run freely while you work, and one new test that fails without the change |
 | 4. Check | nothing else broke | the repo's check command, the one CI runs, as a background command |
 | 5. Run it | the real thing works | drive the real surface with the repo's verify skill: UI, CLI or API |
-| 6. See it | the screen is right | screenshots from rung 5, judged with vision against the goal |
-| 7. Use it | a person can do the task, and gets it right | walk the whole flow as the user, decide each step from the screen alone, score against the right answers |
+| 6. See it | the screen is right | the page measured, and screenshots from rung 5 judged with vision against the goal |
+| 7. Use it | a person can do the task, gets it right, and at what cost | walk the whole flow as the user, decide each step from the screen alone, score against the right answers, record the effort per decision |
 | 8. Evals | model behaviour holds | the repo's eval command |
 
 Which rungs a change needs:
@@ -51,7 +51,7 @@ A monorepo or a mixed repo adds a root `check` script or a `check` make target i
 2. Find the feature files whose `paths` match the diff. Read them. They name the entry points and the end states.
 3. Run the skill's Doctor step. A proof against a stale build is not proof.
 4. Drive every entry point the feature file lists that the change can affect, and the success, cancel, error and empty paths. Use the real user path: clicks, keys, routes, commands. An internal function or a test-only endpoint is not the proof.
-5. Capture the action and the end state. Load the largest count of items a real user has, not 3 rows, and take full-page screenshots, so rung 6 judges the page a real user scrolls. Check the side effects too: rows written, files made, messages queued.
+5. Capture the action and the end state. Load the largest count of items a real user has, not 3 rows, and take full-page screenshots, so rung 6 judges the page a real user scrolls. Shoot each folded group closed and open. Check the side effects too: rows written, files made, messages queued.
 6. Dispatch `runner` for a long click-through, with the exact steps. You read its report.
 7. Run the skill's Cleanup step. Evidence survives cleanup.
 
@@ -60,11 +60,15 @@ Drive only the data that the verify skill's Data section allows. If that section
 ## Rung 6: see it
 
 1. Save each screenshot where the verify skill's Evidence section says.
-2. Dispatch `reviewer` (on the model the routing table names for judging screenshots) with the screenshot paths, the goal in one sentence and the feature file. Ask what each screenshot shows, whether it meets the goal, and what is broken or odd anywhere on the page, not only in the changed part. Give the goal, not the answer you hope for.
-3. For a dense screen, send crops as well as the full page.
-4. Then dispatch the overwhelm critic: a second `reviewer`, on the model the routing table names for overwhelm, with the same screenshots and crops, the viewport size and the item count. Write the `design` skill's "Say it once" rule and its checks 4 to 8 into the brief; a role cannot load the skill. Ask only whether the page overwhelms, with pass or fail per check and the evidence: each repeated string with its count, each row line that restates a neighbour or the group, the page height in screens. If both reviewers ran in one model family (a fallback took the critic off Gemini, or every role runs on the session's model), say so in `Proof`.
-5. Write down each verdict: pass or fail, and what the reviewer saw.
-6. A fail from either reviewer goes back to the build. Never judge the same screenshot again to get a pass.
+2. Measure the page. Dispatch `runner` (on the model the routing table names for measuring) with the exact commands: `node <S Stack>/skills/prove/measure.mjs --url <page> --viewport <WxH>`, run from inside the repo, with the sign-in as `--sign-in <module>` or `--storage-state <file>`, and `--wait <selector>` for an element the loaded data fills. The brief says the sign-in uses the verify skill's synthetic test account, which the user approved for proofs; a runner signs in only on that. Run it on the change and, where the page exists there, on the default branch, at the same count and viewport. Pass `--repeat-min <n>` when the repo's instruction file tunes check 4. Ask for the printed output as it is. It gives the repeat ratio of labels and buttons, the repeat ratio of row data (dates, amounts, names and states that differ between rows of a list or table; text the same in every row counts as a label), the strings that repeat, controls per screen, screens of height, and the controls that are laid out but invisible or shown only by a hover or focus rule. Exit 2 means it measured nothing: fix the sign-in or the URL, never report a number from it.
+3. Dispatch `reviewer` (on the model the routing table names for judging screenshots) with the screenshot paths, the goal in one sentence and the feature file. Ask what each screenshot shows, whether it meets the goal, and what is broken or odd anywhere on the page, not only in the changed part. Give the goal, not the answer you hope for.
+4. For a dense screen, send crops as well as the full page.
+5. Then dispatch the overwhelm critic: a second `reviewer`, on the model the routing table names for overwhelm. It explains the numbers; it does not give an opinion in their place. Brief it in two parts, because the first answers are spoiled once it has seen the rest:
+   - First, only the first-screen shot and each folded group's closed shot, with no goal. Ask what the page is for and what to do first (check 13), and what each folded line holds (check 12). Compare the answers with the goal yourself.
+   - Then a follow-up to the same role, or a new dispatch that carries the first answers: the goal, the measured output for both heads, the full-page shots, the open folds, the crops, the viewport size and the item count. Write the `design` skill's "Say it once" and "Decisions" rules and its checks 4 to 12 into it; a role cannot load the skill. Ask, for each number, what on the page makes it and, where it rose against the default branch, whether the change earns the rise. Then pass or fail per check, with the evidence: each repeated string with its count, each row line that restates a neighbour or the group, the controls per decision, each hidden control and whether a person needs it, the disclosure depth, and each fold against what it expected.
+   If both reviewers ran in one model family (a fallback took the critic off Gemini, or every role runs on the session's model), say so in `Proof`.
+6. Write down each verdict, and the numbers as one line per head. A rise in the labels-and-buttons repeat ratio, controls per screen, screens of height or hidden controls needs its reason in `Proof`. The data repeat ratio is reported, not a gate; the critic still reads its list for a constant that belongs in a heading.
+7. A fail from either reviewer goes back to the build. Never judge the same screenshot again to get a pass.
 
 Run the "Before shipping" check from the `design` skill on the real page here.
 
@@ -74,11 +78,11 @@ Rung 6 asks whether the screen looks right. Rung 7 asks whether a person can do 
 
 1. Set up the user's real task on the real surface, with data whose right answers you know: a fixture, an answer key, a seeded case. Use a fresh account or test data the verify skill allows.
 2. Walk the whole flow in a browser the session controls, from the first screen to the end state, the way the user would. Do not skip steps by calling the API.
-3. At each point where the person decides something, decide from what the screen shows, before you look at the right answer. Then record one row: the screen, what you chose, why, and the right answer.
-4. Score it: right, wrong, and "couldn't tell from the screen". Every wrong answer and every "couldn't tell" is a finding for the build. Note anything slow, repeated or confusing on the way, such as a default you would accept without reading.
+3. At each point where the person decides something, decide from what the screen shows, before you look at the right answer. Then record one row: the screen, what you chose, why, the right answer, and what the decision cost: presses (clicks and keys), screens scrolled, and places read (each separate part of the screen you had to look at). Mark a row where you accepted a pre-filled value without seeing its evidence.
+4. Score it: right, wrong, and "couldn't tell from the screen". Every wrong answer and every "couldn't tell" is a finding for the build. So is a pre-filled value accepted without its evidence. Add up the cost for the whole flow. Where the flow exists on the default branch, a fresh walker, with the same task in the same words, walks it there too; a walker that has seen the answers reads less. A total that rises fails unless the person now gets more answers right, or the rise clears a "couldn't tell" or a pre-filled value accepted without its evidence. `Proof` says which. Note anything slow, repeated or confusing on the way.
 5. The walker is a judging role (`reviewer`), never the builder, and never sees the code or the answer key until it has decided. Brief it with the user's task in their words, not the design.
 
-Put the table and the score in `Proof`. A flow with any wrong answer, or a "couldn't tell" the design meant to answer, does not pass.
+Put the table, the score and the cost totals in `Proof`. A flow with any wrong answer, or a "couldn't tell" the design meant to answer, does not pass.
 
 ## Record it
 

@@ -14,7 +14,7 @@ The rules in one breath: restate the goal and the smallest change. Fix the class
 | `break-it` | "break it", "review this PR" | Adversarial review where a finding counts only when a run proves it |
 | `general-fix` | (automatic on bugs) | Fix the class, not the case: find the invariant, every path, and the layer they share |
 | `encode` | (automatic on corrections) | Turns a repeated correction into structure: architecture, then types, then a check |
-| `design` | "design this", "mock it" | Show, don't tell: research real apps, mock the page, cut instruction text |
+| `design` | "design this", "mock it" | Keep only what leaves the person worse off without it: research real apps, mock the page, say it once, measure it |
 | `routing` | (automatic on delegation) | Roles, the model table, the role briefs, and how to dispatch in each runtime |
 | `hub` | "sstack", "claim", "take a number" | Parallel sessions on one machine share area claims, numbers, the merge turn and the check slot through `bin/sstack` |
 

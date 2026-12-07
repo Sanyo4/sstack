@@ -1,11 +1,11 @@
 ---
 name: design
-description: Use whenever building or changing any user interface - web pages, apps, components, dashboards, landing pages, interactive widgets - and whenever writing UI copy (hints, captions, subtitles, helper text, empty states, labels). Also for "design this screen", "mock", "mock it up" and "Mobbin". The rule is that an interface shows how it works instead of explaining itself; instruction text and explanatory subtext read as AI slop. Covers how to design a screen (research how real apps solve it on Mobbin and the web, the product's design language, judging the whole page, a mock for comments), what to cut, what to show instead, motion and haptics, and a check before shipping.
+description: Use whenever building or changing any user interface - web pages, apps, components, dashboards, landing pages, interactive widgets - and whenever writing UI copy (hints, captions, subtitles, helper text, empty states, labels). Also for "design this screen", "mock", "mock it up" and "Mobbin". The test for every line and control is whether the person would be worse off without it; an interface shows how it works instead of explaining itself. Covers how to design a screen (research how real apps solve it on Mobbin and the web, the product's design language, judging the whole page, a mock for comments), saying a thing once, decisions (controls, a recommended option, confidence), what to cut, what to show instead, motion and haptics, and a check before shipping with measured numbers.
 ---
 
 # Design
 
-An interface should show how it works. Text that explains the interface ("Scroll the stubs, or use the arrow keys") is the clearest sign a page was made by an AI that did not trust its own design. The rule is that it goes, every time.
+Every line and every control on a screen must pass one test: would the person be worse off without it? If not, it goes. Generated pages fail this most often by adding words: text that explains the interface ("Scroll the stubs, or use the arrow keys"), restates a heading, or repeats on every row. An interface should show how it works instead.
 
 This works in any repo and on any surface. Read the product's stack, components and design language from the repo. Never assume a framework.
 
@@ -15,7 +15,21 @@ The screen shows the true state. When a state should not exist, fix the state. N
 
 ## Say it once
 
-A page that repeats itself overwhelms, even when every line on it is true. Say a thing once, at the highest level where it is true: a fact about every row goes in the group's heading, a fact about the whole page goes in the page's heading. A row shows only what differs from its neighbours. Detail lives on demand, in a side pane, on hover or on focus. Design for the largest count a real user has, not for 3 rows. Checks 4 to 8 in "Before shipping" test this rule.
+A page that repeats itself overwhelms, even when every line on it is true. Say a thing once, at the highest level where it is true: a fact about every row goes in the group's heading, a fact about the whole page goes in the page's heading. A row shows only what differs from its neighbours. Detail lives on demand, in a side pane or on focus. Design for the largest count a real user has, not for 3 rows. Checks 4 to 14 in "Before shipping" test this section and "Decisions".
+
+- Context needed to decide is never cut. It moves to the lowest place that is still in view when the person acts: the group's heading, or the pane for the row in hand. Say it there once. For each decision, name the evidence the person needs; it must be on screen when they act.
+- Exceptions first. When most items in a list are routine, fold the routine ones behind one line with a count and one bulk action, and show only the items that need a person. The folded line says what it hides, and the bulk action can be undone.
+- At most two levels of disclosure: the row, then its pane. A third level, such as a dialog opened from a pane, needs a reason in the PR.
+- Nothing a person needs is reachable only on hover. Touch has no hover, and 30 rows are 30 hovers. Hover may repeat what focus, a press or the pane already shows.
+
+## Decisions
+
+A decision is any point where the person chooses: an option, a value, a confirm.
+
+- At most 3 controls per decision in view. More needs a reason in the PR. Name the recommended option. Pre-select it only when there is evidence for it.
+- A pre-filled judgement shows where it came from and, when the system has one, how sure it is. A suggestion the person would confirm, that is wrong in a way the screen could not show, is a finding.
+
+The numbers in this skill (3 rows, 3 controls, 2 levels, one screen) are tunable defaults, not laws. Each marks where research and past walks found people slow down or get lost. Change one for a product in its repo's instruction file, with the reason.
 
 ## Cut on sight
 
@@ -61,9 +75,9 @@ Use this method for every build or change that touches a UI. The mock comes befo
 4. Judge the whole page, not one component. Show the component inside the real page, with whatever sits above and below it. A part that looks right alone can clash with what sits under it, and the fix is often to merge the two.
 5. Give each page one purpose. Check every proposal against the product's page map, and do not repeat one page's job on another.
 6. Show the full page as a mock in the real app frame, that the user can open in a browser. Cite the saved picks it draws on. If the user asked to review the mock, post it and stop as the `s-mode` skill "Stop only for" says. Otherwise post it, and build from it.
-7. A role or another session cannot see this skill. Write steps 1 to 6 into the brief of any role that builds or changes UI, with "Say it once" and its checks, and the other rules of this skill that the work touches.
+7. A role or another session cannot see this skill. Write steps 1 to 6 into the brief of any role that builds or changes UI, with "Say it once", "Decisions" and their checks, and the other rules of this skill that the work touches.
 
-After the build, prove it with the `prove` skill rung 6: screenshots of the real page, judged with vision against the goal and the approved mock, and judged again by a separate critic for overwhelm only. When a person decides something on the screen, also climb rung 7: walk the flow as the user and decide each step from the screen alone.
+After the build, prove it with the `prove` skill rung 6: the page measured, screenshots of the real page judged with vision against the goal and the approved mock, and a separate critic that explains the numbers. When a person decides something on the screen, also climb rung 7: walk the flow as the user, decide each step from the screen alone, and record what each decision cost.
 
 ## Copy a customer reads
 
@@ -83,7 +97,7 @@ These read as generated. Do not use them unless the product's design language al
 
 Run these on the real page during the `prove` skill rung 6.
 
-1. Read every visible string on the page. For each, ask whether someone who never sees it would be worse off. If not, delete it.
+1. Read every visible string and control on the page. For each, ask whether someone who never sees it would be worse off. If not, delete it.
 2. Grep the built page's visible copy for: scroll, click, tap, hover, swipe, drag, "use the", "as you", "here you can". Each hit needs a reason to stay.
 3. Check the replacement affordance actually shows: open the page cold, do not touch anything for two seconds, and see whether it is obvious what moves.
 4. Load the page with the largest count a real user has. Find every visible string that appears in 3 or more rows and is not that row's own data (its name, amount, date or state when it differs). Cut it, or lift it to the group's heading. A link or button on every row counts: make the row itself the target, or give the group one action.
@@ -91,3 +105,9 @@ Run these on the real page during the `prove` skill rung 6.
 6. Measure the page height in screens at that count. Each screen past the first needs a reason: something on it the person would miss. Fold, group or move the rest to a side pane.
 7. Count the lines of text in each row. Each line past the first must differ from the rows around it.
 8. Size each input to its answer: a few words get a one-line field, not a multi-line box.
+9. For each decision, count the controls in view. More than 3 needs a reason. The recommended option is named.
+10. Find anything a person needs that shows only on hover. The measure lists the controls hidden until a hover or focus. Make each one a person needs show on focus, in the pane or in the row.
+11. Count the levels of disclosure to reach each fact. More than 2 needs a reason.
+12. For each folded group, write down what you expect inside from its line alone, then open it. A mismatch fails. The line says what it hides, and its bulk action can be undone.
+13. Five-second check: look at only the first screen and say what the page is for and what to do first. A wrong answer fails.
+14. Measure the page with `measure.mjs` in the `prove` skill's folder, at the largest count and the real viewport, on the change and, where the page exists there, on the default branch. Put the numbers in `Proof`. A rise in any number but the data repeat ratio needs a stated reason. Checks 4 and 6 read their lists from it.
