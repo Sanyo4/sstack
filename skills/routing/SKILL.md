@@ -17,6 +17,7 @@ The lead is the main session. It plans, splits, briefs, reviews, verifies and re
 | Code review, audit, break-it adversary | reviewer | Gemini 4 Neon, high |
 | Judging screenshots against the intent | reviewer | Opus 5.5, high |
 | Explaining a page's measured numbers for overwhelm: repetition, controls, scroll length (prove rung 6) | reviewer | Gemini 4 Neon, high; Sonnet 5.5, high as the Claude fallback |
+| Passing new or changed product words before the lead approves them (Copy setting) | reviewer | Gemini 4 Neon, high; Sonnet 5.5, high as the Claude fallback. Never the copy role that drafted them |
 | Walking a flow as the user and deciding each step from the screen (prove rung 7) | reviewer | Opus 5.5, high |
 | One scoped change with a clear done condition | worker | Sonnet 5.5, high, or Gemini 4 Neon, high when Claude is behind pace |
 | Copywriting: UI copy, docs, PR descriptions, release notes, client drafts | copy | Gemini 4 Neon, high |

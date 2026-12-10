@@ -11,7 +11,7 @@ Change these lines to make S Stack yours. A line in the user's global instructio
 - Runtime: `ask`. Ask once per task, offering Claude Code first, then Antigravity. Or name one runtime to always use.
 - Vendors: `claude`, `antigravity`. Send a repo's code only to these vendors. A repo's instruction file can remove a vendor, never add one.
 - Mobbin: `use` when the session lists the Mobbin tools.
-- Copy: `lead`. New words in the product pass a separate critic, then the lead approves them. That covers screens, pages and the emails the product drafts. The user still sees each mock, but does not approve the words. Legal text needs the user's yes on the exact text. So does a message sent to a person outside the session, as "What needs the user's yes" says. `user` sends every new line to the user for a yes.
+- Copy: `lead`. New or changed words in the product pass a separate critic, then the lead approves them. That covers screens, the product's own pages, and emails the product drafts for a person to send. The user still sees each mock, but does not approve the words. Legal text needs the user's yes on its exact words. So does an email the product sends by itself, as "What needs the user's yes" says. `user` sends every new or changed line to the user for a yes.
 - Check slots: 1. At most this many full test runs at once on this machine. `sstack run-check` reads this line, or the one in `~/.claude/CLAUDE.md` when that file has it, and enforces it.
 
 ## Working style
@@ -39,7 +39,9 @@ These actions need the user's yes, in their own message or through a permission 
 
 - Running a deploy, except the deploy after a merge that the Deploy setting allows.
 - A migration applied to a live database.
-- Publishing a package, release or page.
+- Publishing a package, release or page hosted outside the product. The product's own pages ship under the Deploy setting.
+- Legal text, and the text of an email the product sends by itself, on their exact words.
+- New or changed product words, when the Copy setting is `user`.
 - Anything that costs money.
 - Deleting data.
 - Sending a message to a person outside the session.
