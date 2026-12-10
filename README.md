@@ -73,6 +73,7 @@ Fork it and edit. The `Settings` section at the top of `rules/AGENTS.md` holds t
 
 - `Merge: gate` lets the agent merge its own PR when every check passes. Set `ready` if you want to press merge yourself.
 - `Deploy: auto` lets the agent deploy a merged PR and check it is live. Set `ask` to approve each deploy.
+- `Copy: lead` lets a critic and the lead approve new product words, while you still see each mock. Set `user` to approve every new line yourself. Legal text and messages sent to people always need your yes.
 - `Runtime`, `Vendors` and `Mobbin` say where work runs and which vendors may see your code.
 - The model table in `skills/routing/SKILL.md` says which model runs each role.
 

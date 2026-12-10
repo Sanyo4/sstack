@@ -4,13 +4,14 @@ These rules are always on. The skills hold the detail. "The user" is the person 
 
 ## Settings
 
-Change these lines to make S Stack yours. A line in the user's global instruction file (`~/.claude/CLAUDE.md`, or the runtime's global rules) beats the same line here, and the current request beats both. A repo's instruction file, read from its default branch, may only narrow a setting: `Merge` from `gate` to `ready`, `Deploy` from `auto` to `ask`, a vendor removed, a runtime taken out of the choice. It never widens one.
+Change these lines to make S Stack yours. A line in the user's global instruction file (`~/.claude/CLAUDE.md`, or the runtime's global rules) beats the same line here, and the current request beats both. A repo's instruction file, read from its default branch, may only narrow a setting: `Merge` from `gate` to `ready`, `Deploy` from `auto` to `ask`, `Copy` from `lead` to `user`, a vendor removed, a runtime taken out of the choice. It never widens one.
 
 - Merge: `gate`. The agent merges its own PR when every check in the `ship` skill passes. `ready` stops at a ready PR for the user to merge.
 - Deploy: `auto`. After a merge that passed the `ship` checks, the agent deploys it and checks the live service, as the `ship` skill says. `ask` needs the user's yes for each deploy.
 - Runtime: `ask`. Ask once per task, offering Claude Code first, then Antigravity. Or name one runtime to always use.
 - Vendors: `claude`, `antigravity`. Send a repo's code only to these vendors. A repo's instruction file can remove a vendor, never add one.
 - Mobbin: `use` when the session lists the Mobbin tools.
+- Copy: `lead`. New words in the product pass a separate critic, then the lead approves them. That covers screens, pages and the emails the product drafts. The user still sees each mock, but does not approve the words. Legal text needs the user's yes on the exact text. So does a message sent to a person outside the session, as "What needs the user's yes" says. `user` sends every new line to the user for a yes.
 - Check slots: 1. At most this many full test runs at once on this machine. `sstack run-check` reads this line, or the one in `~/.claude/CLAUDE.md` when that file has it, and enforces it.
 
 ## Working style
