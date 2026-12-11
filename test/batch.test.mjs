@@ -91,6 +91,53 @@ test('turn refuses to vouch for a head branch it cannot see', (t) => {
   ok(s.run(['queue', 'turn', '--pr', '7', '--as', 'alpha']));
 });
 
+test('round 1: an entry with no branch takes its head from GitHub at its turn, and must sync like any other', (t) => {
+  const s = setup(t);
+  const a = s.worktree('feat-a');
+  const b = s.worktree('feat-b');
+  ok(s.run(['session', 'start', 'alpha'], { cwd: a }));
+  s.git(['checkout', '-q', '-b', 'feat-b2'], b);
+  ok(s.run(['session', 'start', 'alpha'], { cwd: b })); // two open branches: from main, no branch is alpha's only one
+  s.write('README.md', 'alpha\n', a);
+  s.commit('alpha edits README', a);
+  ok(s.run(['queue', 'enter', '--pr', '5', '--as', 'alpha'])); // gh cannot read PR 5 yet
+  assert.equal(s.sql('SELECT branch_id FROM queue WHERE pr = 5')[0].branch_id, null);
+  s.write('README.md', 'main moved\n');
+  s.commit('main edits README');
+  s.gh({ 'view 5': open(5, 'feat-a') });
+  const r = s.run(['queue', 'turn', '--pr', '5', '--as', 'alpha']);
+  assert.equal(r.code, 4, r.all);
+  assert.match(r.err, /main changed README\.md since feat-a left it/);
+  assert.equal(s.sql("SELECT b.branch FROM queue q JOIN branches b ON b.id = q.branch_id WHERE q.pr = 5")[0].branch, 'feat-a');
+});
+
+test('round 1: a refresh that finds two turn holders sharing a file sends back the one whose files grew', (t) => {
+  const { s, wt } = three(t);
+  ok(s.run(['queue', 'enter', '--pr', '1'], { cwd: wt.alpha }));
+  ok(s.run(['queue', 'enter', '--pr', '3'], { cwd: wt.gamma }));
+  ok(s.run(['queue', 'turn', '--pr', '1'], { cwd: wt.alpha }));
+  s.write('README.md', 'gamma too\n', wt.gamma);
+  s.commit('gamma grows into README', wt.gamma);
+  ok(s.run(['queue', 'batch']));
+  assert.deepEqual(s.sql('SELECT pr, state FROM queue ORDER BY pr').map((r) => `${r.pr} ${r.state}`), ['1 turn', '3 waiting']);
+  assert.equal(s.run(['queue', 'turn', '--pr', '3'], { cwd: wt.gamma }).code, 3);
+});
+
+test('serial: a PR behind the default branch syncs before it merges, even with no shared file', (t) => {
+  const s = setup(t, { queue: 'serial' });
+  const a = s.worktree('feat-a');
+  ok(s.run(['session', 'start', 'alpha'], { cwd: a }));
+  s.write('README.md', 'alpha\n', a);
+  s.commit('alpha', a);
+  s.write('DECISIONS.md', '# Decisions\n\n### D-1 · first\n### D-2 · second\n');
+  s.commit('main moves on');
+  s.gh({ 'view 1': open(1, 'feat-a') });
+  ok(s.run(['queue', 'enter', '--pr', '1'], { cwd: a }));
+  const r = s.run(['queue', 'turn', '--pr', '1'], { cwd: a });
+  assert.equal(r.code, 4, r.all);
+  assert.match(r.err, /main changed DECISIONS\.md since feat-a left it/);
+});
+
 test('batch: queue done is all or none: one PR not merged changes nothing', (t) => {
   const { s, wt } = three(t);
   ok(s.run(['queue', 'enter', '--pr', '1'], { cwd: wt.alpha }));

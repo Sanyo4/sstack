@@ -98,9 +98,9 @@ Branch each PR off the default branch and build them side by side. Start a PR on
 A PR is ready when its own full check passed on its head, its break-it round has no open blocker or should, and nothing holds it. Ready PRs merge as a batch, by the Merge queue setting:
 
 - `batch`: PRs whose changed files overlap merge in the order they finished. The later one syncs on the earlier, passes its check again, and gets a break-it round on the overlap before it merges. PRs with no overlap merge back to back with no sync. When the hub is on, `sstack queue batch` lists the PRs that may merge now, the overlap pairs and their order.
-- `serial`: one PR at a time, in the order they finished. After each merge, sync every other open branch and run its check again.
+- `serial`: one PR at a time, in the order they finished. Each PR syncs with the default branch before it merges; `sstack queue turn` asks for that when the hub is on. When the hub is off, sync every other open branch after each merge and run its check again.
 
-After the batch, run one full check on the default branch head: `sstack run-check` in a checkout of that commit when the hub is on, or the CI run on that commit. `sstack queue done` says when no PR holds a turn, which closes the batch. That check gates any deploy. If it fails:
+After the batch, run one full check on the default branch head: `sstack run-check` in a checkout of that commit when the hub is on, or the CI run on that commit. `sstack queue done` says when no PR holds a turn, which closes the batch. When PRs keep arriving and the turns never empty, the session about to deploy runs the check on the commit it deploys. That check gates any deploy. If it fails:
 
 1. Find the PR that broke it. Run the check on each merge commit since the last green one, oldest first (`git log --first-parent --reverse <last green>..<head>`), or `git bisect run` across them.
 2. Revert that PR on the default branch as its own commit, through a revert PR (`git revert -m 1 <merge sha>`, or `git revert <sha>` for a squash). It goes through the merge checks like any PR. The lead may order the queue so it merges first.
