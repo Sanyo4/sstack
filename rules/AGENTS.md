@@ -7,6 +7,7 @@ These rules are always on. The skills hold the detail. "The user" is the person 
 Change these lines to make S Stack yours. A line in the user's global instruction file (`~/.claude/CLAUDE.md`, or the runtime's global rules) beats the same line here, and the current request beats both. A repo's instruction file, read from its default branch, may only narrow a setting: `Merge` from `gate` to `ready`, `Deploy` from `auto` to `ask`, `Copy` from `lead` to `user`, a vendor removed, a runtime taken out of the choice. It never widens one.
 
 - Merge: `gate`. The agent merges its own PR when every check in the `ship` skill passes. `ready` stops at a ready PR for the user to merge.
+- Merge queue: `batch`. Ready PRs merge together, and only PRs that change the same files wait for each other. `serial` merges one PR at a time and syncs every other open branch after each merge. `sstack queue` reads this line.
 - Deploy: `auto`. After a merge that passed the `ship` checks, the agent deploys it and checks the live service, as the `ship` skill says. `ask` needs the user's yes for each deploy.
 - Runtime: `ask`. Ask once per task, offering Claude Code first, then Antigravity. Or name one runtime to always use.
 - Vendors: `claude`, `antigravity`. Send a repo's code only to these vendors. A repo's instruction file can remove a vendor, never add one.
@@ -54,14 +55,15 @@ Retries, re-reads, test runs, pushes to your own branch, merges that pass the `s
 ## Parallel sessions
 
 - Split independent work as wide as the machine allows, and run related tests freely while you work.
-- In a repo with `.sstack/shared.json`, load the `hub` skill and check whether the hub is on. When it is on, area claims, numbers, the merge turn and the check slot live in `sstack`, and a message to the lead is for a judgement call. When it is off, every line below works without it.
+- In a repo with `.sstack/shared.json`, load the `hub` skill and check whether the hub is on. When it is on, area claims, numbers, the merge turns and the check slot live in `sstack`, and a message to the lead is for a judgement call. When it is off, every line below works without it.
 - Run the repo's full check as a background command, so a long run does not use up a tool timeout. Keep to the Check slots setting. When the hub is on, run it as `sstack run-check`.
 - Branch each PR off the default branch, side by side. A PR that builds on another open PR waits as the `ship` skill's "Several PRs" says.
 - Each parallel session that ships a PR is a top-level session that runs S Stack itself. In T3 Code, start it with `t3_thread_launch` and its own worktree; this rule is the user's standing request for that thread. A delegated child or subagent runs one role only: a builder for one change, a reviewer, a runner, copy or research. The `routing` skill says how.
 - Brief each session with its own branch, the chosen runtime, its session name and the lead's thread. When the hub is on, add the output of `sstack status`. When it is off, add any numbers it must use and the files other sessions touch. For a fix, add the invariant and the close-the-loop rule.
 - The user talks to the lead only. A top-level session another session started with `t3_thread_launch` sends every question, mock, yes request and its final report to the lead's thread, as the `s-mode` skill's "Who you answer to" says. The lead answers from what the user already decided, or asks the user in a plain message (so the answer is a user message in its thread), and sends the answer back. A delegated child or subagent role is not such a session: it returns its reply to its caller.
 - A report that leaves a path of the same invariant open goes back to its session. Anything else found on the way goes to the repo's backlog.
-- Merge PRs in the order they finish. When the hub is on, that order is the merge queue: enter it when the PR is ready, and sync at your turn, as the `hub` skill says. When it is off, sync the other open branches with the default branch after each merge and run their checks again.
+- Merge ready PRs as a batch, as the Merge queue setting says. PRs that change the same files merge in the order they finished, and the later one syncs on the earlier and passes its check again first. The rest merge back to back with no sync. When the hub is on, `sstack queue` holds the turns, as the `hub` skill says. After the batch, one full check on the default branch gates any deploy. The `ship` skill's "Several PRs" says what to do when it fails.
+- Never freeze the queue for a release. Deploy from a fixed commit, so the default branch keeps moving. Only a staging walk holds staging still, and only for the walk.
 - The lead session writes the docs that every session would edit, after merge, from each PR's report.
 
 ## Routing

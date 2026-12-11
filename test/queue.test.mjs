@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { setup } from './helpers.mjs';
 
-test('queue: enter, wait blocks until the turn, order puts one PR after another, leave hands the turn on', async (t) => {
-  const s = setup(t);
+test('serial queue: enter, wait blocks until the turn, order puts one PR after another, leave hands the turn on', async (t) => {
+  const s = setup(t, { queue: 'serial' });
   const a = s.worktree('feat-a');
   const b = s.worktree('feat-b');
   const c = s.worktree('feat-c');
@@ -27,8 +27,8 @@ test('queue: enter, wait blocks until the turn, order puts one PR after another,
   assert.equal(s.sql("SELECT COUNT(*) AS c FROM queue WHERE state = 'turn'")[0].c, 1);
 });
 
-test('queue: many sessions entering at once still give exactly one turn', async (t) => {
-  const s = setup(t);
+test('serial queue: many sessions entering at once still give exactly one turn', async (t) => {
+  const s = setup(t, { queue: 'serial' });
   const wts = [];
   for (let i = 1; i <= 6; i++) {
     const wt = s.worktree(`q${i}`);

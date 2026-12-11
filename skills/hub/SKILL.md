@@ -5,7 +5,7 @@ description: Use in a repo that has `.sstack/shared.json`, when parallel session
 
 # Hub
 
-Parallel sessions on one machine share one state file through the `sstack` tool. It holds the four things that need one winner: area claims, numbers, the merge turn and the full-check slot. Each has at most one holder, and the loser is told at once who holds it. Talk stays in threads. A message to the lead is for a judgement call, never to pass state.
+Parallel sessions on one machine share one state file through the `sstack` tool. It holds the four things that need one winner: area claims, numbers, the merge turns and the full-check slot. Each has at most one holder (for merge turns, one per changed file), and the loser is told at once who holds it. Talk stays in threads. A message to the lead is for a judgement call, never to pass state.
 
 ## Is the hub on
 
@@ -14,7 +14,7 @@ Call the tool as `"${SSTACK_BIN:-$HOME/.sstack/bin/sstack}"`. Below, `sstack` me
 Run `sstack status` once, at the start of the task, in the repo.
 
 - Exit 0: the hub is on for this repo. Follow this skill.
-- Any other exit, or no such command: the hub is off. Work as the repo and your lead say without it. Ask the lead for every number. Ask the lead before you edit a shared file. Run the full check the way the repo says, one at a time. Merge in the order PRs finish.
+- Any other exit, or no such command: the hub is off. Work as the repo and your lead say without it. Ask the lead for every number. Ask the lead before you edit a shared file. Run the full check the way the repo says, one at a time. Merge as the `ship` skill's "Several PRs" says.
 - A repo with no `.sstack/shared.json` has no hub.
 
 Later in the task, when a command fails in a way its message does not explain, run `sstack status` again. If that fails too, the hub is off from then on: ask your lead, as you would without it. A rollback sets `SSTACK_BIN=/usr/bin/false`, which exits 1 with no message, so every session falls back to the lines above, at the start of a task or in the middle of one. `sstack run-check` ran the check only if it printed `sstack: Took check slot` (or `Already inside a check slot`). Then it exits with the check's own code, so a failing check is a failing check. If it exits without either line, it did not run the check: run `sstack status`. If that fails, the hub is off: run the repo's check yourself. If it passes and `run-check` had printed `Waiting for a check slot`, it was stopped while waiting: run it again in the background. Otherwise send its message to your lead.
@@ -55,13 +55,17 @@ Never stop another session's check. The next waiter clears a stale slot by itsel
 
 ## The merge queue
 
-One PR per repo holds the merge turn. A PR in the queue belongs to the session that entered it. Another session's `queue enter`, `wait` or `turn` on it exits 3 with the owner, and its `queue leave` exits 4: that is the lead's call.
+The queue gives each PR its own turn. A PR gets a turn when no PR holding a turn, and no PR ahead of it, changes a file it changes. So under the Merge queue setting `batch`, every PR without an overlap merges at once, and PRs that overlap merge in the order they entered. Under `serial`, every PR overlaps every other, so one PR holds the turn. The tool reads the setting from the core rules, and a repo's instruction file may narrow it to `serial`. A PR in the queue belongs to the session that entered it. Another session's `queue enter`, `wait` or `turn` on it exits 3 with the owner, and its `queue leave` exits 4: that is the lead's call.
 
-1. When the `ship` merge checks pass, run `sstack queue enter --pr <n>`. A PR that is only behind its base enters too: it syncs at its turn. Then run `sstack queue wait --pr <n>` as a background command (in T3, pass its task ID to `t3_background_wait`) and end your turn.
-2. At your turn, fetch. If your branch is behind the default branch, sync it, run `sstack run-check`, push, and read the `ship` merge checks again on the new head.
-3. Just before you merge, `sstack queue turn --pr <n>` must exit 0. Exit 3 names the PR that has the turn. Run `queue wait` again.
-4. Merge. Then run `sstack queue done --pr <n>`. It releases your claims, marks your numbers landed and hands the turn on. Put the sessions it lists in your final report. Their branches touch the files you merged.
+A queue entry belongs to its PR's head branch, which the tool reads from GitHub. Enter each PR from the session that owns its head branch. One checkout may enter several PRs, and closing one never closes another.
+
+1. When the `ship` merge checks pass, run `sstack queue enter --pr <n>`. A PR that is only behind its base enters too. Then run `sstack queue wait --pr <n>` as a background command (in T3, pass its task ID to `t3_background_wait`) and end your turn.
+2. At your turn, fetch. Then run `sstack queue turn --pr <n>`. Exit 4 names the files the default branch changed since your branch left it: sync, run `sstack run-check`, push, read the `ship` merge checks again on the new head, and run `queue turn` again. You keep the turn while you do. With no overlap, merge with no sync.
+3. Just before you merge, `sstack queue turn --pr <n>` must exit 0. Exit 3 names the PR in your way and its session. Run `queue wait` again.
+4. Merge. Then run `sstack queue done --pr <n>`. It takes several `--pr` when you merged several. It releases each PR's head branch's claims, marks its numbers landed and hands the turns on. Put the sessions it lists in your final report. Their branches touch the files you merged. When it says no PR holds a turn, the batch is closed: run the full check on the default branch head, as the `ship` skill's "Several PRs" says.
 5. If you cannot finish your turn (a check fails, a hold, a question for the user), run `sstack queue leave --pr <n>` first. Enter again when you are ready.
+
+`sstack queue batch` shows the whole queue: the PRs that may merge now, the overlap pairs and their order, and what each waiting PR waits for. Anyone may run it. The lead reads it when the user asks what is about to merge.
 
 A turn with no `sstack` command for 45 minutes moves on. `queue turn` tells you before you merge.
 

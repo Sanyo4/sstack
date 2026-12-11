@@ -66,7 +66,7 @@ test('O3: a state file made before sessions.auto keeps the push-registered mark,
 });
 
 test('N1: session start on a push-registered branch moves its merge-queue place too', (t) => {
-  const s = setup(t);
+  const s = setup(t, { queue: 'serial' });
   const x = s.worktree('feat-x');
   const b = s.worktree('feat-b');
   s.write('README.md', 'x\n', x);

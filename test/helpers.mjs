@@ -41,7 +41,7 @@ export function tmp(t, prefix = 'sstack-test-') {
 }
 
 // A git repo with repo data, a state dir, a fake gh and a rules file, all in one temp folder.
-export function setup(t, { data = DATA, init = true, slots = 1 } = {}) {
+export function setup(t, { data = DATA, init = true, slots = 1, queue = null } = {}) {
   const base = tmp(t);
   const dir = join(base, 'repo');
   const stateDir = join(base, 'state');
@@ -53,11 +53,11 @@ export function setup(t, { data = DATA, init = true, slots = 1 } = {}) {
   writeFileSync(ghPath, FAKE_GH);
   chmodSync(ghPath, 0o755);
   writeFileSync(ghLog, '');
-  writeFileSync(rules, `# rules\n\n- Check slots: ${slots}. At most this many full test runs at once on this machine.\n`);
+  writeFileSync(rules, `# rules\n\n- Check slots: ${slots}. At most this many full test runs at once on this machine.\n${queue ? `- Merge queue: \`${queue}\`.\n` : ''}`);
   writeFileSync(gitconfig, '[user]\n\tname = Test\n\temail = test@example.com\n[commit]\n\tgpgsign = false\n[init]\n\tdefaultBranch = main\n');
 
   const env = { ...process.env };
-  for (const k of ['SSTACK_SESSION', 'T3CODE_THREAD_ID', 'SSTACK_SLOT', 'SSTACK_CHECK_SLOTS', 'SSTACK_TEST_HOLD_TX', 'SSTACK_BIN']) delete env[k];
+  for (const k of ['SSTACK_SESSION', 'T3CODE_THREAD_ID', 'SSTACK_SLOT', 'SSTACK_CHECK_SLOTS', 'SSTACK_MERGE_QUEUE', 'SSTACK_TEST_HOLD_TX', 'SSTACK_BIN']) delete env[k];
   Object.assign(env, {
     SSTACK_STATE_DIR: stateDir, SSTACK_GH: ghPath, FAKE_GH: ghData, FAKE_GH_LOG: ghLog,
     SSTACK_RULES: rules, SSTACK_POLL_MS: '100', HOME: base, // never the real ~/.claude/CLAUDE.md
