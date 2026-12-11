@@ -31,7 +31,12 @@ try { data = JSON.parse(fs.readFileSync(process.env.FAKE_GH, 'utf8')); } catch {
 const key = a[0] === 'pr' && a[1] === 'list' ? 'list ' + a[a.indexOf('--head') + 1]
   : a[0] === 'pr' && a[1] === 'view' ? 'view ' + a[2] : null;
 if (!key || !(key in data)) { process.stderr.write('fake gh: no answer for ' + a.join(' ')); process.exit(1); }
-process.stdout.write(JSON.stringify(data[key]));
+const ans = data[key];
+// Like GitHub, a PR view names its head commit: the head branch's tip here, unless the answer sets one.
+if (a[1] === 'view' && ans && ans.headRefName && !('headRefOid' in ans)) {
+  try { ans.headRefOid = require('child_process').execFileSync('git', ['rev-parse', '--verify', '--quiet', 'refs/heads/' + ans.headRefName + '^{commit}'], { encoding: 'utf8' }).trim(); } catch {}
+}
+process.stdout.write(JSON.stringify(ans));
 `;
 
 export function tmp(t, prefix = 'sstack-test-') {

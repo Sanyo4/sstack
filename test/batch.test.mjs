@@ -82,12 +82,13 @@ test('batch: done takes several PRs; the overlapping PR then holds the turn and 
 test('turn refuses to vouch for a head branch it cannot see', (t) => {
   const s = setup(t);
   ok(s.run(['session', 'start', 'alpha']));
-  s.gh({ 'view 7': open(7, 'elsewhere') }); // the head lives on another machine: no local or origin ref
+  s.gh({ 'view 7': { ...open(7, 'elsewhere'), headRefOid: 'e'.repeat(40) } }); // the head lives on another machine
   ok(s.run(['queue', 'enter', '--pr', '7', '--as', 'alpha']));
   const r = s.run(['queue', 'turn', '--pr', '7', '--as', 'alpha']);
   assert.equal(r.code, 4, r.all);
-  assert.match(r.err, /its head elsewhere is not in this repo.*git fetch origin elsewhere.*You keep the turn/);
+  assert.match(r.err, /PR #7's head eeeeeeeeee is not in this repo\. Run `git fetch origin elsewhere`.*You keep the turn/);
   s.git(['branch', 'elsewhere']);
+  s.gh({ 'view 7': open(7, 'elsewhere') }); // fetched: GitHub's head is here now
   ok(s.run(['queue', 'turn', '--pr', '7', '--as', 'alpha']));
 });
 
@@ -280,7 +281,7 @@ test('the Merge queue setting: rules/AGENTS.md says batch; a repo may narrow it 
   assert.match(u.run(['queue', 'batch'], { extraEnv: { SSTACK_MERGE_QUEUE: 'batch' } }).out, /Merge queue: batch \(SSTACK_MERGE_QUEUE\)/);
 });
 
-test('a state file from before batch mode migrates: one turn index gone, a shared branch kept by its own PR only', (t) => {
+test('a state file from before batch mode migrates: one turn index gone, every old binding dropped', (t) => {
   const s = setup(t);
   ok(s.run(['session', 'start', 'alpha']));
   s.sql("INSERT INTO branches(repo_id, session_id, branch, state, pr) VALUES (1, 1, 'coord', 'open', 2)");
@@ -292,5 +293,75 @@ test('a state file from before batch mode migrates: one turn index gone, a share
   ok(s.run(['status']));
   assert.equal(s.sql("SELECT value FROM meta WHERE key = 'schema_version'")[0].value, '2');
   assert.equal(s.sql("SELECT COUNT(*) AS c FROM sqlite_master WHERE name = 'queue_one_turn'")[0].c, 0);
-  assert.deepEqual(s.sql('SELECT pr, branch_id FROM queue ORDER BY pr').map((r) => `${r.pr} ${r.branch_id}`), ['1 null', `2 ${b}`]);
+  assert.deepEqual(s.sql('SELECT pr, branch_id FROM queue ORDER BY pr').map((r) => `${r.pr} ${r.branch_id}`), ['1 null', '2 null'], 'an old binding was a guess');
+});
+
+test('round 2: the gate reads the files of the head GitHub would merge, not the local branch', (t) => {
+  const { s, wt } = three(t);
+  ok(s.run(['queue', 'enter', '--pr', '1'], { cwd: wt.alpha }));
+  ok(s.run(['queue', 'enter', '--pr', '3'], { cwd: wt.gamma }));
+  // A teammate pushed a README.md change to PR 3; this machine's feat-c does not have it.
+  s.write('README.md', 'pushed from elsewhere\n', wt.gamma);
+  const pushed = s.commit('teammate edits README', wt.gamma);
+  s.git(['reset', '-q', '--hard', 'HEAD~1'], wt.gamma);
+  s.gh({ 'view 3': { ...open(3, 'feat-c'), headRefOid: pushed } });
+  ok(s.run(['queue', 'turn', '--pr', '1'], { cwd: wt.alpha }));
+  const r = s.run(['queue', 'turn', '--pr', '3'], { cwd: wt.gamma });
+  assert.equal(r.code, 3, r.all);
+  assert.match(r.err, /PR #3's head now changes README\.md, which PR #1 also changes, and PR #1 holds a turn\. PR #3 waits again/);
+  assert.equal(s.sql('SELECT state FROM queue WHERE pr = 3')[0].state, 'waiting');
+  s.gh({ 'view 1': { ...open(1, 'feat-a'), headRefOid: null } });
+  assert.equal(s.run(['queue', 'turn', '--pr', '1'], { cwd: wt.alpha }).code, 1, 'a view with no head commit is no answer');
+});
+
+test('round 2: the gate refuses while the default branch here is behind origin', (t) => {
+  const s = setup(t, { init: false });
+  const bare = `${s.base}/origin.git`;
+  s.git(['init', '-q', '--bare', '-b', 'main', bare], s.base);
+  s.git(['remote', 'add', 'origin', bare]);
+  s.git(['push', '-q', 'origin', 'main']);
+  s.git(['fetch', '-q', 'origin']);
+  ok(s.run(['init']));
+  const b = s.worktree('feat-b');
+  ok(s.run(['session', 'start', 'beta'], { cwd: b }));
+  s.write('README.md', 'beta\n', b);
+  s.commit('beta edits README', b);
+  s.prs({ 2: 'feat-b' });
+  ok(s.run(['queue', 'enter', '--pr', '2'], { cwd: b }));
+  ok(s.run(['queue', 'turn', '--pr', '2'], { cwd: b }));
+  const other = `${s.base}/other`;
+  s.git(['clone', '-q', bare, other], s.base);
+  s.write('README.md', 'merged elsewhere\n', other);
+  s.commit('another PR merged on GitHub', other);
+  s.git(['push', '-q', 'origin', 'main'], other);
+  const r = s.run(['queue', 'turn', '--pr', '2'], { cwd: b });
+  assert.equal(r.code, 4, r.all);
+  assert.match(r.err, /origin\/main here is behind main on origin\. Run `git fetch origin main`/);
+  s.git(['fetch', '-q', 'origin']);
+  const after = s.run(['queue', 'turn', '--pr', '2'], { cwd: b });
+  assert.equal(after.code, 4, after.all);
+  assert.match(after.err, /origin\/main changed README\.md since feat-b left it/);
+});
+
+test('round 2: an old entry filed under the wrong branch keeps its place when that branch ends', (t) => {
+  const s = setup(t);
+  const a = s.worktree('feat-a');
+  ok(s.run(['session', 'start', 'alpha'], { cwd: a }));
+  s.git(['branch', 'feat-x']);
+  s.prs({ 6: 'feat-x' });
+  ok(s.run(['queue', 'enter', '--pr', '6'], { cwd: a }));
+  // What schema 1 wrote: PR 6 filed under feat-a, the checkout it was entered from.
+  s.sql('DROP INDEX queue_one_per_branch');
+  s.sql("CREATE UNIQUE INDEX queue_one_turn ON queue(repo_id) WHERE state = 'turn'");
+  s.sql("UPDATE meta SET value = '1' WHERE key = 'schema_version'");
+  s.sql("UPDATE queue SET branch_id = (SELECT id FROM branches WHERE branch = 'feat-a') WHERE pr = 6");
+  s.sql("UPDATE branches SET pr = 6 WHERE branch = 'feat-a'");
+  s.sql("UPDATE branches SET pr = NULL WHERE branch = 'feat-x'");
+  s.git(['worktree', 'remove', '--force', a]);
+  s.git(['branch', '-D', 'feat-a']);
+  ok(s.run(['status'])); // migrates, then finds feat-a gone
+  assert.equal(s.sql("SELECT state FROM branches WHERE branch = 'feat-a'")[0].state, 'gone');
+  assert.equal(s.sql('SELECT state FROM queue WHERE pr = 6')[0].state, 'turn', 'PR 6 keeps its place');
+  ok(s.run(['queue', 'turn', '--pr', '6', '--as', 'alpha']));
+  assert.equal(s.sql('SELECT b.branch FROM queue q JOIN branches b ON b.id = q.branch_id WHERE q.pr = 6')[0].branch, 'feat-x');
 });
