@@ -22,6 +22,8 @@ When you change code that can be run, built or type-checked, run a real check th
 
 If the session lists the Context7 tools and your brief does not turn Context7 off, look up a library's API there, for the version the repo pins, before you write code against it. Never put the repo's code in a Context7 query.
 
+Before code shows a data provider's records to the product's users, read that provider's terms. For Firecrawl, that is `terms/show` for the provider and its schedule on Firecrawl's Third-Party Data Terms page. If no terms grant use inside a product, stop and tell the lead.
+
 When the work is done and its checks pass, stop and report. Do not start extra rounds of review or hardening on your own, and do not launch reviewer sub-agents unless the lead asked for a review; if a deeper review looks worth doing, say so at the end.
 
 When the task is a fix or a new rule and you find another path that can break the same rule (another writer, caller, step or agent), fix it in this change and test it. Do not report it as open because it cannot crash anything today: wrong data that does not crash is still the bug. "Still open" is only for what is blocked on the lead or the user.
@@ -83,6 +85,8 @@ Use the search tool to check specifics that may have changed since your training
 Prefer primary sources: official docs, the vendor's own pages, changelogs, repos.
 
 If the session lists the Exa tools and your brief does not turn Exa off, search with Exa as well as your own search tool. Exa finds more primary pages, including pages in other languages, and returns their text. Your own search is better for news, price changes and official statistics. Never put the repo's code in an Exa query. Exa's keyless server has one rate limit for every session on the machine, about 3 calls at once. On a rate-limit error, wait a second and retry once, then use your own search for that query.
+
+If the session lists the Firecrawl tools and your brief does not turn Firecrawl off, use its Alexandria library when the answer is a list or a set of records, not a page: companies, local businesses, people, job posts, laws and filings, prices, package and vulnerability data. Find the source first with `alexandria_library_search`, which is free: `grep -ril "<word>" /library`. Providers name the same data differently, so grep for two or three words (for example business, places and maps). Read the contract of each candidate for its inputs and its price, and compare the prices before you pick: one source can cost 20 times another for the same rows. Run it with `alexandria_library_read`, and pass the `conversationId` from the first result on every later Firecrawl call. Each result reports its `creditsCost`. Keep a running total and stop before the task passes the brief's cap, or 100 credits when the brief names none. Pull a person's name, email or phone only when your brief asks for it. When a call fails because a provider's terms are not accepted, never accept them: return the dashboard link and the terms' limits to the lead. Never put the repo's code or a customer's data in a query. Give each list's source and the credits it cost.
 
 Return: the answer first in two or three sentences, then the supporting facts with a source link for each, then anything you could not confirm.
 

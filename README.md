@@ -47,6 +47,8 @@ The plugin also adds two MCP servers that need no key: Exa for web search and Co
 
 The keyless Exa server has one rate limit for every session on the machine. For a higher limit, add your own server with a free Exa key, `claude mcp add --transport http -s user exa "https://mcp.exa.ai/mcp?exaApiKey=<key>"`, then block the keyless one in every project by adding `"deniedMcpServers": [{ "serverName": "plugin:sstack:exa" }]` to `~/.claude/settings.json`. The `/mcp` toggle turns it off in one project only.
 
+Firecrawl is not bundled, because it needs an account and spends credits. To use it, add it with `claude mcp add --transport http -s user firecrawl https://mcp.firecrawl.dev/v2/mcp-oauth` and sign in through `/mcp`. The `Firecrawl` setting caps what one task may spend. Accept a provider's terms yourself, in the Firecrawl dashboard, only for the providers you want.
+
 ### Antigravity
 
 Add the clone's absolute path to `entries` in `~/.gemini/config/plugins.json`. Under T3 Code, add it to `~/.t3/userdata/providers/antigravity/<id>/config/plugins.json` too. Antigravity rejects `~`, so write the full path:
