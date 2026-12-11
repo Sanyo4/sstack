@@ -45,6 +45,8 @@ Then add this line to `~/.claude/CLAUDE.md`, so the rules are always on:
 
 The plugin also adds two MCP servers that need no key: Exa for web search and Context7 for library docs. The `Exa` and `Context7` settings in `rules/AGENTS.md` turn their use off.
 
+The keyless Exa server has one rate limit for every session on the machine. For a higher limit, add your own server with a free Exa key, `claude mcp add --transport http -s user exa "https://mcp.exa.ai/mcp?exaApiKey=<key>"`, then turn off `plugin:sstack:exa` in `/mcp`, so roles never call the keyless one.
+
 ### Antigravity
 
 Add the clone's absolute path to `entries` in `~/.gemini/config/plugins.json`. Under T3 Code, add it to `~/.t3/userdata/providers/antigravity/<id>/config/plugins.json` too. Antigravity rejects `~`, so write the full path:
