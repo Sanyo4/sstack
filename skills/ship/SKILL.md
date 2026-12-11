@@ -28,9 +28,9 @@ It never covers the yes-list in the core rules.
 4. File. Push and open a real PR, not a draft. Follow `pr.md` in this folder.
 5. Watch. Follow "Watching" below. Fix real findings and failed checks. A fix that changes behaviour goes back through steps 2 and 3 for the changed code.
 6. Read the merge checks below, on the latest head.
-7. Merge. When the hub is on, enter the hub's merge queue when the merge checks pass, wait for your turn, then sync and read them again on the new head, as the `hub` skill says. A new head needs its own `Proof`, and a break-it round on the overlap when the new base commits touch the PR's files. `sstack queue turn --pr <pr>` must exit 0 just before the merge. When every check passes and nothing holds the PR: `gh pr merge <pr>` with the method the repo's instruction file names, else the one GitHub allows (`--squash` when several are allowed). Read the PR back and confirm GitHub reports it merged. If the repo uses a merge queue, keep the watch on until it merges.
-8. After merge. When the hub is on, run `sstack queue done --pr <pr>` and put the sessions it lists in the report; each other branch syncs at its own turn. When it is off, sync your other open branches and run their checks again. Run the docs step that the repo's instruction file names. Then deploy as the Deploy setting says:
-   - `auto`: if the merge deploys by itself (a workflow that deploys on a push, a platform that builds the default branch), wait for that deploy: one background command that exits when the deploy is live. In T3, pass its task ID to `t3_background_wait` before you end your turn. If not, run the deploy command the repo's instruction file names, from the merged default branch. Then check the live service: the deploy status, the logs, and one real request to the changed path. Report a failed deploy at once with its logs. A rollback or a fix to the live service needs the user's yes, unless the platform rolls back by itself. A deploy that applies a migration to a live database also needs the user's yes.
+7. Merge. When the hub is on, enter the hub's merge queue when the merge checks pass and wait for your turn, as the `hub` skill says. `sstack queue turn --pr <pr>` must exit 0 just before the merge. Exit 4 says what to do first, such as a fetch, or a sync because the default branch changed your files: sync, run the check, push, and read the merge checks again on the new head. A new head needs its own `Proof`, and a break-it round on the overlap. When every check passes and nothing holds the PR: `gh pr merge <pr>`, with `--match-head-commit <sha>` set to the head `queue turn` printed when the hub is on, and with the method the repo's instruction file names, else the one GitHub allows (`--squash` when several are allowed). Read the PR back and confirm GitHub reports it merged. If the repo uses the host's merge queue ("Several PRs"), keep the watch on until it merges.
+8. After merge. When the hub is on, run `sstack queue done --pr <pr>` (it takes several `--pr`) and put the sessions it lists in the report; each other branch syncs at its own turn, and only when its files overlap. When it is off and the Merge queue setting is `serial`, sync your other open branches and run their checks again. Run the docs step that the repo's instruction file names. Then run the batch check and deploy, as "Several PRs" and the Deploy setting say:
+   - `auto`: deploy only the default-branch commit whose batch check passed. If the merge deploys by itself (a workflow that deploys on a push, a platform that builds the default branch), wait for that deploy: one background command that exits when the deploy is live. In T3, pass its task ID to `t3_background_wait` before you end your turn. If not, run the deploy command the repo's instruction file names, at that commit. Then check the live service: the deploy status, the logs, and one real request to the changed path. Report a failed deploy at once with its logs. A rollback or a fix to the live service needs the user's yes, unless the platform rolls back by itself. A deploy that applies a migration to a live database also needs the user's yes.
    - `ask`: do not deploy. Say in the `After merge` section and the report whether the merge deploys, and what needs the user's yes.
 9. Report as the `s-mode` skill's step 6 says.
 
@@ -53,7 +53,7 @@ All of these hold on the latest head (`headRefOid`):
 2. The body's `Proof` section shows rungs 2 to 4 of the `prove` skill passed on this head. With no check command on the head there are no rungs 2 to 4, and `Proof` says so. Its `Review` section shows a break-it round with no open blocker or should. When the diff adds, changes or removes the check command, or a script or make file it runs, `Review` holds a check change verdict of `ok`.
 3. Every check on the head has finished and none failed. Skipped and neutral count as passed.
 4. No review asks for changes and no review thread is unresolved.
-5. GitHub reports the PR mergeable and not behind its base. When the hub is on, a PR that is only behind enters the queue anyway and syncs at its turn.
+5. GitHub reports the PR mergeable, with no conflict. A PR that is behind its base merges without a sync when nothing merged since it left the base touches its files. When the hub is on, `sstack queue turn` decides that. When it is off, compare `git diff --name-only $(git merge-base origin/<default> HEAD) origin/<default>` with the PR's files. When GitHub reports `mergeStateStatus` `BEHIND`, the repo requires up-to-date branches: sync.
 6. The body uses only the headings `pr.md` sets, in its order, and is 40 lines or fewer.
 7. Nothing holds it.
 8. When the hub is on: `sstack check` passes, and `sstack check-result --sha <headRefOid>` exits 0.
@@ -86,7 +86,7 @@ A hold is not a failure. It means the merge is the user's call.
 7. Check every bot finding against the source before you change code. A real one is fixed through the `general-fix` skill. A false one gets a written reason, posted as `pr.md` "Comments" says, and is resolved.
 8. Tell a repo failure from an infrastructure flake. Re-run a flake once.
 9. Keep the PR the size the goal needs. Decline tests and guards the goal does not need, with a written reason. Prefer the fix that deletes or narrows code. A path of the same invariant is never "not needed".
-10. When the PR is behind its base, sync, push and run the check again. When the hub is on, it syncs at its queue turn instead.
+10. When the PR is behind its base and the base changed its files (merge check 5), sync, push and run the check again. When the hub is on, it syncs at its queue turn instead, when `queue turn` asks.
 11. When an event needs no action, end your turn without a message. Never post "still waiting".
 12. If another PR makes this one obsolete, stop and ask before you close anything.
 13. "Could not read the PR" usually means the GitHub rate limit is used up. Run `gh api rate_limit --jq .resources.graphql`. If `remaining` is near 0, wait for `reset` with one background command (in T3, passed to `t3_background_wait`). `gh pr view` and `gh pr checks` use GraphQL; the REST limit is separate, so `gh api repos/<owner>/<repo>/pulls/<n>` still works.
@@ -95,4 +95,25 @@ A hold is not a failure. It means the merge is the user's call.
 
 Branch each PR off the default branch and build them side by side. Start a PR on top of another open PR only when that base PR's design has settled: its break-it round has no open blocker or should, or it merged. Each fix to an unsettled base would flow up the stack and need a new review on every PR above it.
 
-Merge in the order they finish. When the hub is on, the merge queue holds that order and each PR syncs at its own turn. When it is off, sync the others after each merge and run their checks again. When the new base commits touch one of a PR's files, run a break-it round on the overlap.
+A PR is ready when its own full check passed on its head, its break-it round has no open blocker or should, and nothing holds it. Ready PRs merge as a batch, by the Merge queue setting:
+
+- `batch`: PRs whose changed files overlap merge in the order they were ready, which is the order they entered the queue. The later one syncs on the earlier, passes its check again, and gets a break-it round on the overlap before it merges. PRs with no overlap merge back to back with no sync. When the hub is on, `sstack queue batch` lists the PRs that hold a turn, the overlap pairs and their order. Each still merges only after its own `sstack queue turn` exits 0.
+- `serial`: one PR at a time, in the order they were ready. Each PR syncs with the default branch before it merges; `sstack queue turn` asks for that when the hub is on. When the hub is off, sync every other open branch after each merge and run its check again.
+
+After the batch, run one full check on the default branch head: `sstack run-check` in a checkout of that commit when the hub is on, or the CI run on that commit. `sstack queue done` says when no PR holds a turn, which closes the batch. When PRs keep arriving and the turns never empty, the session about to deploy runs the check on the commit it deploys. That check gates any deploy. If it fails:
+
+1. Find the PR that broke it. Run the check on each merge commit since the last green one, oldest first (`git log --first-parent --reverse <last green>..<head>`), or `git bisect run` across them.
+2. Revert that PR on the default branch as its own commit, through a revert PR (`git revert -m 1 <merge sha>`, or `git revert <sha>` for a squash). It goes through the merge checks like any PR. The lead may order the queue so it merges first.
+3. Tell the PR's session in its thread, with the failing output. It fixes the PR on a new branch.
+
+Never freeze the queue for a release. Deploy from a fixed commit: the default-branch commit whose batch check passed. The default branch keeps moving behind it. Only a staging walk needs staging to hold still, and only for the walk. A platform that deploys every push to the default branch deploys before the batch check. Say so in the report, and ask the user before you point it at a fixed commit (a tag, a release branch or a deploy workflow), because that changes a live service.
+
+### The host's merge queue
+
+Where the host offers a native merge queue, prefer it to `sstack queue`. It tests each PR on top of the PRs ahead of it and merges them itself. On GitHub:
+
+1. Turn on "Require merge queue" in a ruleset or branch protection rule for the default branch.
+2. Add `merge_group:` next to `pull_request:` in every workflow that runs a required check. Without it, queued PRs wait for checks that never run.
+3. Skip `sstack queue enter`, `wait` and `turn`: the host's queue orders the PRs. After the PR's own checks pass, run `gh pr merge <pr>` with no `--auto`. That puts it in the queue. Run before the checks pass, it turns on auto-merge, which is banned. `--admin` skips the queue and is banned too. Keep the watch on until GitHub reports it merged, then run `sstack queue done` when the hub is on.
+
+GitHub offers it on public repos owned by an organization, and on private ones under Enterprise Cloud. A repo owned by a personal account has none, so it uses `sstack queue`. The cost: each PR runs its full check again on the queue's temporary branch, and when a PR ahead fails, the runs behind it are thrown away and run again. Those are paid CI minutes on a private repo. Switching it on changes the repo's settings and can cost money, so it needs the user's yes.

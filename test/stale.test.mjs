@@ -19,6 +19,7 @@ function twoSessions(t, opts) {
   s.commit('alpha edits the client page', a);
   const c = s.run(['claim', 'client-page', '--note', 'one panel'], { cwd: a });
   assert.equal(c.code, 0, c.all);
+  s.prs({ 5: 'feat-a', 6: 'feat-b' });
   return { s, a, b };
 }
 
@@ -141,7 +142,7 @@ test('stale: session paused for days, its claims stand', (t) => {
 });
 
 test('stale: died holding the merge turn, the PR merged: the next waiter sees it on GitHub and hands the turn on', (t) => {
-  const { s, a, b } = twoSessions(t);
+  const { s, a, b } = twoSessions(t, { queue: 'serial' });
   assert.equal(s.run(['queue', 'enter', '--pr', '5'], { cwd: a }).code, 0);
   assert.equal(s.run(['queue', 'enter', '--pr', '6'], { cwd: b }).code, 0);
   s.gh({ 'view 5': { number: 5, state: 'OPEN' } });
@@ -156,7 +157,7 @@ test('stale: died holding the merge turn, the PR merged: the next waiter sees it
 });
 
 test('stale: died holding the merge turn, 45 minutes with no command: the turn moves on, and the slow session waits again', (t) => {
-  const { s, a, b } = twoSessions(t);
+  const { s, a, b } = twoSessions(t, { queue: 'serial' });
   assert.equal(s.run(['queue', 'enter', '--pr', '5'], { cwd: a }).code, 0);
   assert.equal(s.run(['queue', 'enter', '--pr', '6'], { cwd: b }).code, 0);
   s.gh({ 'view 5': { number: 5, state: 'OPEN' } });

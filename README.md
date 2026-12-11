@@ -16,7 +16,7 @@ The rules in one breath: restate the goal and the smallest change. Fix the class
 | `encode` | (automatic on corrections) | Turns a repeated correction into structure: architecture, then types, then a check |
 | `design` | "design this", "mock it" | Keep only what leaves the person worse off without it: research real apps, mock the page, say it once, measure it |
 | `routing` | (automatic on delegation) | Roles, the model table, the role briefs, and how to dispatch in each runtime |
-| `hub` | "sstack", "claim", "take a number" | Parallel sessions on one machine share area claims, numbers, the merge turn and the check slot through `bin/sstack` |
+| `hub` | "sstack", "claim", "take a number" | Parallel sessions on one machine share area claims, numbers, the merge turns and the check slot through `bin/sstack` |
 
 `rules/AGENTS.md` holds the always-on rules: working style, shipping, what needs your yes, parallel sessions, and your settings.
 
@@ -72,6 +72,7 @@ On Windows: `git -C "%USERPROFILE%\.sstack" pull` in cmd, or `git -C "$HOME\.sst
 Fork it and edit. The `Settings` section at the top of `rules/AGENTS.md` holds the choices that are personal:
 
 - `Merge: gate` lets the agent merge its own PR when every check passes. Set `ready` if you want to press merge yourself.
+- `Merge queue: batch` merges ready PRs together, and only PRs that change the same files wait for each other. Set `serial` to merge one PR at a time. Where GitHub offers its own merge queue, the `ship` skill says how to use it instead.
 - `Deploy: auto` lets the agent deploy a merged PR and check it is live. Set `ask` to approve each deploy.
 - `Copy: lead` lets a critic and the lead approve new or changed product words, while you still see each mock. Set `user` to approve every line yourself. Legal text, and emails the product sends by itself, always need your yes.
 - `Runtime`, `Vendors` and `Mobbin` say where work runs and which vendors may see your code.
@@ -116,7 +117,9 @@ These catch the common forms of a push to the default branch, a hook skip, an ad
 | One full check at a time on the machine, up to the Check slots setting | `sstack run-check` (slot table in the state file; tests in `test/run-check.test.mjs`) |
 | At most one holder of a `one` area, and the loser is told who holds it | `sstack claim` and the pre-push hook `sstack check` (unique index on claims; tests in `test/races.test.mjs`) |
 | Every migration and decision number comes from the tool, and none is used twice | `sstack take`, `sstack check` at push, and `checks/number-collisions.mjs` in the repo's check and CI |
-| One PR per repo holds the merge turn | `sstack queue` (unique index on the queue; tests in `test/queue.test.mjs`), read by the `ship` merge checks |
+| No two PRs that change the same file hold a merge turn at once; with `Merge queue: serial`, one PR at a time | `sstack queue` (`advanceQueue` in one write transaction; tests in `test/batch.test.mjs` and `test/queue.test.mjs`), read by the `ship` merge checks |
+| A PR merges only on a base that holds every change the default branch made to its files | `sstack queue turn` reads the head commit GitHub would merge and exits 4 until it syncs; no answer from gh, no go-ahead (`test/batch.test.mjs`) |
+| A queue entry belongs to its PR's own head branch, and closing one PR never closes another | `sstack queue enter` reads the head from GitHub; unique index `queue_one_per_branch`; `endBranch` ends queue entries by PR (`test/batch.test.mjs`) |
 
 ## Credits
 

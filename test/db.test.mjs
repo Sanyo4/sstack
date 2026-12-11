@@ -19,6 +19,6 @@ test('an older tool refuses to write to a newer schema and names the update', as
   s.sql("UPDATE meta SET value = '99' WHERE key = 'schema_version'");
   const r = s.run(['take', 'migration', '--session', 'a']);
   assert.equal(r.code, 1, r.all);
-  assert.match(r.all, /schema 99; this sstack knows 1 and will not write to it\. Update S Stack/);
+  assert.match(r.all, /schema 99; this sstack knows 2 and will not write to it\. Update S Stack/);
   assert.equal(s.sql("SELECT COUNT(*) AS c FROM numbers WHERE source = 'taken'")[0].c, 0);
 });

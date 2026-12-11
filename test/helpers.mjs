@@ -31,7 +31,12 @@ try { data = JSON.parse(fs.readFileSync(process.env.FAKE_GH, 'utf8')); } catch {
 const key = a[0] === 'pr' && a[1] === 'list' ? 'list ' + a[a.indexOf('--head') + 1]
   : a[0] === 'pr' && a[1] === 'view' ? 'view ' + a[2] : null;
 if (!key || !(key in data)) { process.stderr.write('fake gh: no answer for ' + a.join(' ')); process.exit(1); }
-process.stdout.write(JSON.stringify(data[key]));
+const ans = data[key];
+// Like GitHub, a PR view names its head commit: the head branch's tip here, unless the answer sets one.
+if (a[1] === 'view' && ans && ans.headRefName && !('headRefOid' in ans)) {
+  try { ans.headRefOid = require('child_process').execFileSync('git', ['rev-parse', '--verify', '--quiet', 'refs/heads/' + ans.headRefName + '^{commit}'], { encoding: 'utf8' }).trim(); } catch {}
+}
+process.stdout.write(JSON.stringify(ans));
 `;
 
 export function tmp(t, prefix = 'sstack-test-') {
@@ -41,7 +46,7 @@ export function tmp(t, prefix = 'sstack-test-') {
 }
 
 // A git repo with repo data, a state dir, a fake gh and a rules file, all in one temp folder.
-export function setup(t, { data = DATA, init = true, slots = 1 } = {}) {
+export function setup(t, { data = DATA, init = true, slots = 1, queue = null } = {}) {
   const base = tmp(t);
   const dir = join(base, 'repo');
   const stateDir = join(base, 'state');
@@ -53,11 +58,11 @@ export function setup(t, { data = DATA, init = true, slots = 1 } = {}) {
   writeFileSync(ghPath, FAKE_GH);
   chmodSync(ghPath, 0o755);
   writeFileSync(ghLog, '');
-  writeFileSync(rules, `# rules\n\n- Check slots: ${slots}. At most this many full test runs at once on this machine.\n`);
+  writeFileSync(rules, `# rules\n\n- Check slots: ${slots}. At most this many full test runs at once on this machine.\n${queue ? `- Merge queue: \`${queue}\`.\n` : ''}`);
   writeFileSync(gitconfig, '[user]\n\tname = Test\n\temail = test@example.com\n[commit]\n\tgpgsign = false\n[init]\n\tdefaultBranch = main\n');
 
   const env = { ...process.env };
-  for (const k of ['SSTACK_SESSION', 'T3CODE_THREAD_ID', 'SSTACK_SLOT', 'SSTACK_CHECK_SLOTS', 'SSTACK_TEST_HOLD_TX', 'SSTACK_BIN']) delete env[k];
+  for (const k of ['SSTACK_SESSION', 'T3CODE_THREAD_ID', 'SSTACK_SLOT', 'SSTACK_CHECK_SLOTS', 'SSTACK_MERGE_QUEUE', 'SSTACK_TEST_HOLD_TX', 'SSTACK_BIN']) delete env[k];
   Object.assign(env, {
     SSTACK_STATE_DIR: stateDir, SSTACK_GH: ghPath, FAKE_GH: ghData, FAKE_GH_LOG: ghLog,
     SSTACK_RULES: rules, SSTACK_POLL_MS: '100', HOME: base, // never the real ~/.claude/CLAUDE.md
@@ -104,7 +109,14 @@ export function setup(t, { data = DATA, init = true, slots = 1 } = {}) {
     git(['worktree', 'add', '-q', '-b', branch, path]);
     return path;
   };
-  const gh = (answers) => writeFileSync(ghData, JSON.stringify(answers));
+  // Adds to the fake gh's answers; a key given again replaces its answer.
+  const gh = (answers) => {
+    let old = {};
+    try { old = JSON.parse(readFileSync(ghData, 'utf8')); } catch { /* none yet */ }
+    writeFileSync(ghData, JSON.stringify({ ...old, ...answers }));
+  };
+  // Open PRs and their head branches: prs({ 5: 'feat-a' }).
+  const prs = (heads) => gh(Object.fromEntries(Object.entries(heads).map(([n, head]) => [`view ${n}`, { number: Number(n), state: 'OPEN', headRefName: head, files: [] }])));
   const ghCalls = () => readFileSync(ghLog, 'utf8').split('\n').filter(Boolean);
   const db = () => {
     const d = new DatabaseSync(join(stateDir, 'state.db'));
@@ -117,7 +129,7 @@ export function setup(t, { data = DATA, init = true, slots = 1 } = {}) {
     const r = run(['init']);
     if (r.code !== 0) throw new Error(`init failed: ${r.all}`);
   }
-  return { base, dir, stateDir, env, git, write, commit, run, start, worktree, gh, ghCalls, db, sql, rules, exists: existsSync };
+  return { base, dir, stateDir, env, git, write, commit, run, start, worktree, gh, prs, ghCalls, db, sql, rules, exists: existsSync };
 }
 
 export const waitFor = async (cond, ms = 15000, step = 50) => {

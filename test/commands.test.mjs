@@ -74,6 +74,7 @@ test('every hub-only command refuses a non-lead', (t) => {
   assert.equal(s.run(['session', 'start', 'worker', '--lead', 'lead-thread'], { cwd: wt }).code, 0);
   assert.equal(s.run(['session', 'start', 'other', '--thread', 'other-thread']).code, 0);
   assert.equal(s.run(['claim', 'client-page', '--session', 'worker'], { cwd: wt }).code, 0);
+  s.prs({ 7: 'feat' });
   assert.equal(s.run(['queue', 'enter', '--pr', '7', '--session', 'worker'], { cwd: wt }).code, 0);
   const as = { extraEnv: { SSTACK_SESSION: 'other' } };
   const cases = [
@@ -197,7 +198,7 @@ test('doctor names each failure and --vendor, --hook fix them where they can', (
   const r = s.run(['doctor']);
   assert.equal(r.code, 4, r.all);
   assert.match(r.err, /ok +node/);
-  assert.match(r.err, /ok +schema: version 1/);
+  assert.match(r.err, /ok +schema: version 2/);
   assert.match(r.err, /FAIL +pre-push hook: Not installed\. Run `sstack doctor --hook`/);
   assert.match(r.err, /number check/);
   const h = s.run(['doctor', '--hook']);

@@ -2,12 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { setup } from './helpers.mjs';
 
-test('queue: enter, wait blocks until the turn, order puts one PR after another, leave hands the turn on', async (t) => {
-  const s = setup(t);
+test('serial queue: enter, wait blocks until the turn, order puts one PR after another, leave hands the turn on', async (t) => {
+  const s = setup(t, { queue: 'serial' });
   const a = s.worktree('feat-a');
   const b = s.worktree('feat-b');
   const c = s.worktree('feat-c');
   for (const [name, wt] of [['alpha', a], ['beta', b], ['gamma', c]]) assert.equal(s.run(['session', 'start', name], { cwd: wt }).code, 0);
+  s.prs({ 1: 'feat-a', 2: 'feat-b', 3: 'feat-c' });
   assert.equal(s.run(['session', 'start', 'hub', '--hub']).code, 0);
   assert.match(s.run(['queue', 'enter', '--pr', '1'], { cwd: a }).out, /It is your turn/);
   assert.match(s.run(['queue', 'enter', '--pr', '2'], { cwd: b }).out, /Waiting\. Turn: PR #1\. Ahead of you: 0/);
@@ -27,13 +28,14 @@ test('queue: enter, wait blocks until the turn, order puts one PR after another,
   assert.equal(s.sql("SELECT COUNT(*) AS c FROM queue WHERE state = 'turn'")[0].c, 1);
 });
 
-test('queue: many sessions entering at once still give exactly one turn', async (t) => {
-  const s = setup(t);
+test('serial queue: many sessions entering at once still give exactly one turn', async (t) => {
+  const s = setup(t, { queue: 'serial' });
   const wts = [];
   for (let i = 1; i <= 6; i++) {
     const wt = s.worktree(`q${i}`);
     wts.push(wt);
     assert.equal(s.run(['session', 'start', `q${i}`], { cwd: wt }).code, 0);
+    s.prs({ [10 + i - 1]: `q${i}` });
   }
   const rs = await Promise.all(wts.map((wt, i) => s.start(['queue', 'enter', '--pr', String(10 + i)], { cwd: wt }).done));
   for (const r of rs) assert.equal(r.code, 0, r.all);
