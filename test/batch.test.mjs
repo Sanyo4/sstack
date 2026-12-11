@@ -365,3 +365,40 @@ test('round 2: an old entry filed under the wrong branch keeps its place when th
   ok(s.run(['queue', 'turn', '--pr', '6', '--as', 'alpha']));
   assert.equal(s.sql('SELECT b.branch FROM queue q JOIN branches b ON b.id = q.branch_id WHERE q.pr = 6')[0].branch, 'feat-x');
 });
+
+test('round 3: between gates a file list only grows, so a stale local branch never hides a file the gate saw', (t) => {
+  const { s, wt } = three(t);
+  // A teammate pushed a DECISIONS.md change to PR 1; this machine's feat-a does not have it.
+  s.write('DECISIONS.md', 'pushed from elsewhere\n', wt.alpha);
+  const pushed = s.commit('teammate edits DECISIONS', wt.alpha);
+  s.git(['reset', '-q', '--hard', 'HEAD~1'], wt.alpha);
+  s.gh({ 'view 1': { ...open(1, 'feat-a'), headRefOid: pushed } });
+  ok(s.run(['queue', 'enter', '--pr', '1'], { cwd: wt.alpha }));
+  ok(s.run(['queue', 'turn', '--pr', '1'], { cwd: wt.alpha }));
+  assert.match(s.run(['queue', 'enter', '--pr', '3'], { cwd: wt.gamma }).out, /Waiting\. Turn: PR #1\./);
+  ok(s.run(['queue', 'batch'])); // refreshes from the local branches
+  assert.deepEqual(JSON.parse(s.sql('SELECT files FROM queue WHERE pr = 1')[0].files), ['DECISIONS.md', 'README.md']);
+  assert.equal(s.sql('SELECT state FROM queue WHERE pr = 3')[0].state, 'waiting');
+  assert.equal(s.run(['queue', 'turn', '--pr', '3'], { cwd: wt.gamma }).code, 3);
+});
+
+test('round 3: a closed PR never ends a branch that now carries a newer PR from the same head', (t) => {
+  const s = setup(t);
+  const a = s.worktree('feat-a');
+  ok(s.run(['session', 'start', 'alpha'], { cwd: a }));
+  s.write('README.md', 'alpha\n', a);
+  s.commit('alpha edits README', a);
+  s.prs({ 5: 'feat-a' });
+  ok(s.run(['queue', 'enter', '--pr', '5'], { cwd: a }));
+  s.sql('UPDATE queue SET branch_id = NULL, files = NULL WHERE pr = 5'); // what the schema 2 migration leaves
+  // PR 5 is closed and the same head opens PR 7.
+  s.gh({ 'view 5': { number: 5, state: 'CLOSED', headRefName: 'feat-a', files: [] } });
+  s.prs({ 7: 'feat-a' });
+  ok(s.run(['queue', 'enter', '--pr', '7'], { cwd: a }));
+  ok(s.run(['claim', 'client-page'], { cwd: a }));
+  s.sql('UPDATE queue SET checked_at = NULL');
+  ok(s.run(['queue', 'batch']));
+  assert.equal(s.sql("SELECT state FROM branches WHERE branch = 'feat-a'")[0].state, 'open');
+  assert.equal(s.sql('SELECT COUNT(*) AS c FROM claims WHERE released_at IS NULL')[0].c, 1, 'PR 7 keeps its claim');
+  assert.deepEqual(s.sql('SELECT pr, state FROM queue ORDER BY pr').map((r) => `${r.pr} ${r.state}`), ['5 left', '7 turn']);
+});
