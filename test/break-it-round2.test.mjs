@@ -182,8 +182,10 @@ test('N7: queue enter from main binds the session\'s branch, and a merge outside
   assert.equal(s.sql('SELECT b.branch FROM queue q JOIN branches b ON b.id = q.branch_id WHERE q.pr = 5')[0]?.branch, 'feat-a');
   s.sql('UPDATE queue SET branch_id = NULL WHERE pr = 5'); // the turn check finds the branch by the PR's head too
   ok(s.run(['session', 'start', 'beta']));
+  s.git(['branch', 'feat-b']);
+  s.gh({ 'view 6': { number: 6, state: 'OPEN', headRefName: 'feat-b', files: [] } });
   ok(s.run(['queue', 'enter', '--pr', '6', '--as', 'beta']));
-  s.gh({ 'view 5': { number: 5, state: 'MERGED', headRefName: 'feat-a', files: [] } });
+  s.gh({ 'view 5': { number: 5, state: 'MERGED', headRefName: 'feat-a', files: [] }, 'view 6': { number: 6, state: 'OPEN', headRefName: 'feat-b', files: [] } });
   ok(s.run(['queue', 'turn', '--pr', '6', '--as', 'beta']));
   assert.deepEqual(holders(s, 'client-page'), []);
   assert.equal(s.sql("SELECT state FROM numbers WHERE kind = 'migration' AND n = 2")[0].state, 'landed');

@@ -79,6 +79,18 @@ test('batch: done takes several PRs; the overlapping PR then holds the turn and 
   assert.match(last.out, /No PR holds a turn, so the batch is closed\. Run the full check on main at its head/);
 });
 
+test('turn refuses to vouch for a head branch it cannot see', (t) => {
+  const s = setup(t);
+  ok(s.run(['session', 'start', 'alpha']));
+  s.gh({ 'view 7': open(7, 'elsewhere') }); // the head lives on another machine: no local or origin ref
+  ok(s.run(['queue', 'enter', '--pr', '7', '--as', 'alpha']));
+  const r = s.run(['queue', 'turn', '--pr', '7', '--as', 'alpha']);
+  assert.equal(r.code, 4, r.all);
+  assert.match(r.err, /its head branch elsewhere is not here.*git fetch origin elsewhere.*You keep the turn/);
+  s.git(['branch', 'elsewhere']);
+  ok(s.run(['queue', 'turn', '--pr', '7', '--as', 'alpha']));
+});
+
 test('batch: queue done is all or none: one PR not merged changes nothing', (t) => {
   const { s, wt } = three(t);
   ok(s.run(['queue', 'enter', '--pr', '1'], { cwd: wt.alpha }));
