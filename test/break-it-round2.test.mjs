@@ -72,6 +72,7 @@ test('N1: session start on a push-registered branch moves its merge-queue place 
   s.write('README.md', 'x\n', x);
   s.commit('x', x);
   ok(s.run(['check'], { cwd: x }));
+  s.prs({ 5: 'feat-x', 6: 'feat-b' });
   ok(s.run(['queue', 'enter', '--pr', '5'], { cwd: x }));
   ok(s.run(['session', 'start', 'alpha'], { cwd: x }));
   ok(s.run(['session', 'start', 'beta'], { cwd: b }));
@@ -112,6 +113,7 @@ test('N3: a merged branch takes no new claim, and a rival takes an area held on 
   ok(s.run(['session', 'start', 'alpha'], { cwd: a }));
   ok(s.run(['session', 'start', 'beta'], { cwd: b }));
   ok(s.run(['claim', 'client-page'], { cwd: a }));
+  s.prs({ 5: 'feat-a' });
   ok(s.run(['queue', 'enter', '--pr', '5'], { cwd: a }));
   s.gh({ 'view 5': { number: 5, state: 'MERGED', headRefName: 'feat-a', files: [] } });
   ok(s.run(['queue', 'done', '--pr', '5'], { cwd: a }));
@@ -172,12 +174,13 @@ test('N6: a check stopped at its deadline records a failure, whatever the comman
   assert.equal(s.run(['check-result']).code, 4);
 });
 
-test('N7: queue enter from main binds the session\'s branch, and a merge outside queue done releases and lands', (t) => {
+test('N7: queue enter from main binds the PR\'s head branch, and a merge outside queue done releases and lands', (t) => {
   const s = setup(t);
   const a = s.worktree('feat-a');
   ok(s.run(['session', 'start', 'alpha'], { cwd: a }));
   ok(s.run(['claim', 'client-page'], { cwd: a }));
   assert.equal(s.run(['take', 'migration'], { cwd: a }).out.trim(), '0002');
+  s.prs({ 5: 'feat-a' });
   ok(s.run(['queue', 'enter', '--pr', '5', '--as', 'alpha']));
   assert.equal(s.sql('SELECT b.branch FROM queue q JOIN branches b ON b.id = q.branch_id WHERE q.pr = 5')[0]?.branch, 'feat-a');
   s.sql('UPDATE queue SET branch_id = NULL WHERE pr = 5'); // the turn check finds the branch by the PR's head too
@@ -197,6 +200,7 @@ test('N8: number import never moves a landed number', (t) => {
   const a1 = s.worktree('feat-a1');
   ok(s.run(['session', 'start', 'alpha'], { cwd: a1 }));
   assert.equal(s.run(['take', 'migration'], { cwd: a1 }).out.trim(), '0002');
+  s.prs({ 5: 'feat-a1' });
   ok(s.run(['queue', 'enter', '--pr', '5'], { cwd: a1 }));
   s.gh({ 'view 5': { number: 5, state: 'MERGED', headRefName: 'feat-a1', files: [] } });
   ok(s.run(['queue', 'done', '--pr', '5'], { cwd: a1 }));

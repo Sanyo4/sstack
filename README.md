@@ -118,7 +118,7 @@ These catch the common forms of a push to the default branch, a hook skip, an ad
 | At most one holder of a `one` area, and the loser is told who holds it | `sstack claim` and the pre-push hook `sstack check` (unique index on claims; tests in `test/races.test.mjs`) |
 | Every migration and decision number comes from the tool, and none is used twice | `sstack take`, `sstack check` at push, and `checks/number-collisions.mjs` in the repo's check and CI |
 | No two PRs that change the same file hold a merge turn at once; with `Merge queue: serial`, one PR at a time | `sstack queue` (`advanceQueue` in one write transaction; tests in `test/batch.test.mjs` and `test/queue.test.mjs`), read by the `ship` merge checks |
-| A PR merges only on a base that holds every change the default branch made to its files | `sstack queue turn` exits 4 until the branch syncs (`test/batch.test.mjs`) |
+| A PR merges only on a base that holds every change the default branch made to its files | `sstack queue turn` reads the head commit GitHub would merge and exits 4 until it syncs; no answer from gh, no go-ahead (`test/batch.test.mjs`) |
 | A queue entry belongs to its PR's own head branch, and closing one PR never closes another | `sstack queue enter` reads the head from GitHub; unique index `queue_one_per_branch`; `endBranch` ends queue entries by PR (`test/batch.test.mjs`) |
 
 ## Credits

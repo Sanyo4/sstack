@@ -77,6 +77,7 @@ test('R3-5: a PR in the queue belongs to the session that entered it', (t) => {
   const b = s.worktree('feat-b');
   s.run(['session', 'start', 'alpha'], { cwd: a });
   s.run(['session', 'start', 'beta'], { cwd: b });
+  s.prs({ 5: 'feat-a' });
   assert.equal(s.run(['queue', 'enter', '--pr', '5'], { cwd: a }).code, 0);
   for (const args of [['enter'], ['turn'], ['leave']]) {
     const r = s.run(['queue', ...args, '--pr', '5'], { cwd: b });

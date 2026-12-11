@@ -35,7 +35,7 @@ test('batch: PRs with no shared file hold a turn at once; an overlapping PR wait
   const b = s.run(['queue', 'batch']);
   ok(b);
   assert.match(b.out, /Merge queue: batch/);
-  assert.match(b.out, /Merge now: #1 \(alpha\), #3 \(gamma\)\./);
+  assert.match(b.out, /Hold a turn: #1 \(alpha\), #3 \(gamma\)\. Each merges once `sstack queue turn` exits 0\./);
   assert.match(b.out, /#1 then #2 {2}README\.md/);
   assert.match(b.out, /#2 \(beta\) {2}after PR #1 \(README\.md\)/);
   const data = JSON.parse(s.run(['queue', 'batch', '--json']).out);
@@ -86,25 +86,22 @@ test('turn refuses to vouch for a head branch it cannot see', (t) => {
   ok(s.run(['queue', 'enter', '--pr', '7', '--as', 'alpha']));
   const r = s.run(['queue', 'turn', '--pr', '7', '--as', 'alpha']);
   assert.equal(r.code, 4, r.all);
-  assert.match(r.err, /its head branch elsewhere is not here.*git fetch origin elsewhere.*You keep the turn/);
+  assert.match(r.err, /its head elsewhere is not in this repo.*git fetch origin elsewhere.*You keep the turn/);
   s.git(['branch', 'elsewhere']);
   ok(s.run(['queue', 'turn', '--pr', '7', '--as', 'alpha']));
 });
 
-test('round 1: an entry with no branch takes its head from GitHub at its turn, and must sync like any other', (t) => {
+test('round 1: an entry the migration left with no branch takes its head from GitHub at its turn, and must sync', (t) => {
   const s = setup(t);
   const a = s.worktree('feat-a');
-  const b = s.worktree('feat-b');
   ok(s.run(['session', 'start', 'alpha'], { cwd: a }));
-  s.git(['checkout', '-q', '-b', 'feat-b2'], b);
-  ok(s.run(['session', 'start', 'alpha'], { cwd: b })); // two open branches: from main, no branch is alpha's only one
   s.write('README.md', 'alpha\n', a);
   s.commit('alpha edits README', a);
-  ok(s.run(['queue', 'enter', '--pr', '5', '--as', 'alpha'])); // gh cannot read PR 5 yet
-  assert.equal(s.sql('SELECT branch_id FROM queue WHERE pr = 5')[0].branch_id, null);
+  s.gh({ 'view 5': open(5, 'feat-a') });
+  ok(s.run(['queue', 'enter', '--pr', '5', '--as', 'alpha']));
+  s.sql('UPDATE queue SET branch_id = NULL, files = NULL WHERE pr = 5'); // what the schema 2 migration leaves
   s.write('README.md', 'main moved\n');
   s.commit('main edits README');
-  s.gh({ 'view 5': open(5, 'feat-a') });
   const r = s.run(['queue', 'turn', '--pr', '5', '--as', 'alpha']);
   assert.equal(r.code, 4, r.all);
   assert.match(r.err, /main changed README\.md since feat-a left it/);
@@ -193,15 +190,49 @@ test('#24: PRs entered from one checkout keep their own places, claims and numbe
   assert.equal(s.sql("SELECT state FROM numbers WHERE kind = 'migration' AND n = 2")[0].state, 'held', 'the number lands only when its PR merges');
 });
 
-test('#24: without GitHub, a branch carries one PR in the queue; a second PR from it is refused', (t) => {
+test('#24: without an answer from GitHub, enter changes nothing; it never guesses the branch from the checkout', (t) => {
   const s = setup(t);
   const a = s.worktree('feat-a');
   ok(s.run(['session', 'start', 'alpha'], { cwd: a }));
-  ok(s.run(['queue', 'enter', '--pr', '5'], { cwd: a })); // gh has no answer: the entry takes this branch
-  const r = s.run(['queue', 'enter', '--pr', '6'], { cwd: a });
+  const r = s.run(['queue', 'enter', '--pr', '5'], { cwd: a });
+  assert.equal(r.code, 1, r.all);
+  assert.match(r.err, /Could not read PR #5's head branch from GitHub \(gh\)\. Nothing was changed/);
+  assert.equal(s.sql('SELECT COUNT(*) AS c FROM queue')[0].c, 0);
+  s.gh({ 'view 5': open(5, 'feat-a'), 'view 6': open(6, 'feat-a') }); // GitHub has one open PR per head; a stale answer says two
+  ok(s.run(['queue', 'enter', '--pr', '5'], { cwd: a }));
+  const second = s.run(['queue', 'enter', '--pr', '6'], { cwd: a });
+  assert.equal(second.code, 4, second.all);
+  assert.match(second.err, /Branch feat-a already carries PR #5 in the queue/);
+});
+
+test('round 2: turn reads the head commit GitHub would merge, not the local branch', (t) => {
+  const s = setup(t);
+  const b = s.worktree('feat-b');
+  ok(s.run(['session', 'start', 'beta'], { cwd: b }));
+  s.write('README.md', 'beta\n', b);
+  const pushed = s.commit('beta edits README', b);
+  s.gh({ 'view 2': { ...open(2, 'feat-b'), headRefOid: pushed } });
+  ok(s.run(['queue', 'enter', '--pr', '2'], { cwd: b }));
+  s.write('README.md', 'main moved\n');
+  s.commit('main edits README');
+  s.git(['merge', '-q', '-X', 'ours', '-m', 'sync, not pushed', 'main'], b);
+  const r = s.run(['queue', 'turn', '--pr', '2'], { cwd: b });
   assert.equal(r.code, 4, r.all);
-  assert.match(r.err, /Branch feat-a already carries PR #5 in the queue/);
-  assert.equal(s.sql("SELECT COUNT(*) AS c FROM queue WHERE pr = 6")[0].c, 0);
+  assert.match(r.err, /main changed README\.md since feat-b left it.*push/);
+  s.gh({ 'view 2': { ...open(2, 'feat-b'), headRefOid: s.git(['rev-parse', 'HEAD'], b) } }); // the push
+  ok(s.run(['queue', 'turn', '--pr', '2'], { cwd: b }));
+  assert.equal(s.run(['queue', 'turn', '--pr', '2'], { cwd: b, extraEnv: { FAKE_GH: '/nonexistent' } }).code, 1, 'no answer from gh, no go-ahead');
+});
+
+test('round 2: queue batch marks a turn holder that must sync first', (t) => {
+  const { s, wt } = three(t);
+  ok(s.run(['queue', 'enter', '--pr', '1'], { cwd: wt.alpha }));
+  s.write('README.md', 'main moved\n');
+  s.commit('main edits README');
+  const r = s.run(['queue', 'batch']);
+  ok(r);
+  assert.match(r.out, /Hold a turn: #1 \(alpha, sync first: README\.md\)/);
+  assert.deepEqual(JSON.parse(s.run(['queue', 'batch', '--json']).out).ready, [{ pr: 1, session: 'alpha', syncFirst: ['README.md'] }]);
 });
 
 test('#24: queue done ends only its own PR, even in a state file that filed two PRs under one branch', (t) => {

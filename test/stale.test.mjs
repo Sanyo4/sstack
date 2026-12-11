@@ -19,6 +19,7 @@ function twoSessions(t, opts) {
   s.commit('alpha edits the client page', a);
   const c = s.run(['claim', 'client-page', '--note', 'one panel'], { cwd: a });
   assert.equal(c.code, 0, c.all);
+  s.prs({ 5: 'feat-a', 6: 'feat-b' });
   return { s, a, b };
 }
 

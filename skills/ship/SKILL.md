@@ -97,8 +97,8 @@ Branch each PR off the default branch and build them side by side. Start a PR on
 
 A PR is ready when its own full check passed on its head, its break-it round has no open blocker or should, and nothing holds it. Ready PRs merge as a batch, by the Merge queue setting:
 
-- `batch`: PRs whose changed files overlap merge in the order they finished. The later one syncs on the earlier, passes its check again, and gets a break-it round on the overlap before it merges. PRs with no overlap merge back to back with no sync. When the hub is on, `sstack queue batch` lists the PRs that may merge now, the overlap pairs and their order.
-- `serial`: one PR at a time, in the order they finished. Each PR syncs with the default branch before it merges; `sstack queue turn` asks for that when the hub is on. When the hub is off, sync every other open branch after each merge and run its check again.
+- `batch`: PRs whose changed files overlap merge in the order they were ready, which is the order they entered the queue. The later one syncs on the earlier, passes its check again, and gets a break-it round on the overlap before it merges. PRs with no overlap merge back to back with no sync. When the hub is on, `sstack queue batch` lists the PRs that hold a turn, the overlap pairs and their order. Each still merges only after its own `sstack queue turn` exits 0.
+- `serial`: one PR at a time, in the order they were ready. Each PR syncs with the default branch before it merges; `sstack queue turn` asks for that when the hub is on. When the hub is off, sync every other open branch after each merge and run its check again.
 
 After the batch, run one full check on the default branch head: `sstack run-check` in a checkout of that commit when the hub is on, or the CI run on that commit. `sstack queue done` says when no PR holds a turn, which closes the batch. When PRs keep arriving and the turns never empty, the session about to deploy runs the check on the commit it deploys. That check gates any deploy. If it fails:
 
@@ -114,6 +114,6 @@ Where the host offers a native merge queue, prefer it to `sstack queue`. It test
 
 1. Turn on "Require merge queue" in a ruleset or branch protection rule for the default branch.
 2. Add `merge_group:` next to `pull_request:` in every workflow that runs a required check. Without it, queued PRs wait for checks that never run.
-3. After the PR's own checks pass, run `gh pr merge <pr>` with no `--auto`. That puts it in the queue. Run before the checks pass, it turns on auto-merge, which is banned. `--admin` skips the queue and is banned too. Keep the watch on until GitHub reports it merged, then run `sstack queue done` when the hub is on.
+3. Skip `sstack queue enter`, `wait` and `turn`: the host's queue orders the PRs. After the PR's own checks pass, run `gh pr merge <pr>` with no `--auto`. That puts it in the queue. Run before the checks pass, it turns on auto-merge, which is banned. `--admin` skips the queue and is banned too. Keep the watch on until GitHub reports it merged, then run `sstack queue done` when the hub is on.
 
 GitHub offers it on public repos owned by an organization, and on private ones under Enterprise Cloud. A repo owned by a personal account has none, so it uses `sstack queue`. The cost: each PR runs its full check again on the queue's temporary branch, and when a PR ahead fails, the runs behind it are thrown away and run again. Those are paid CI minutes on a private repo. Switching it on changes the repo's settings and can cost money, so it needs the user's yes.

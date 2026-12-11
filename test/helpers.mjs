@@ -104,7 +104,14 @@ export function setup(t, { data = DATA, init = true, slots = 1, queue = null } =
     git(['worktree', 'add', '-q', '-b', branch, path]);
     return path;
   };
-  const gh = (answers) => writeFileSync(ghData, JSON.stringify(answers));
+  // Adds to the fake gh's answers; a key given again replaces its answer.
+  const gh = (answers) => {
+    let old = {};
+    try { old = JSON.parse(readFileSync(ghData, 'utf8')); } catch { /* none yet */ }
+    writeFileSync(ghData, JSON.stringify({ ...old, ...answers }));
+  };
+  // Open PRs and their head branches: prs({ 5: 'feat-a' }).
+  const prs = (heads) => gh(Object.fromEntries(Object.entries(heads).map(([n, head]) => [`view ${n}`, { number: Number(n), state: 'OPEN', headRefName: head, files: [] }])));
   const ghCalls = () => readFileSync(ghLog, 'utf8').split('\n').filter(Boolean);
   const db = () => {
     const d = new DatabaseSync(join(stateDir, 'state.db'));
@@ -117,7 +124,7 @@ export function setup(t, { data = DATA, init = true, slots = 1, queue = null } =
     const r = run(['init']);
     if (r.code !== 0) throw new Error(`init failed: ${r.all}`);
   }
-  return { base, dir, stateDir, env, git, write, commit, run, start, worktree, gh, ghCalls, db, sql, rules, exists: existsSync };
+  return { base, dir, stateDir, env, git, write, commit, run, start, worktree, gh, prs, ghCalls, db, sql, rules, exists: existsSync };
 }
 
 export const waitFor = async (cond, ms = 15000, step = 50) => {

@@ -205,9 +205,9 @@ test('F6: a failing push check claims nothing (a clash on one area, or an N1/N2 
 
 test('F7: a dead check slot does not stop the 45-minute merge-turn stall', async (t) => {
   const { s, a, b } = clash(t);
+  s.prs({ 5: 'feat-a', 6: 'feat-b' });
   assert.equal(s.run(['queue', 'enter', '--pr', '5'], { cwd: a }).code, 0);
   assert.equal(s.run(['queue', 'enter', '--pr', '6'], { cwd: b }).code, 0);
-  s.gh({ 'view 5': { number: 5, state: 'OPEN' } });
   const dead = spawn('true');
   await new Promise((r) => dead.on('close', r));
   const alpha = s.sql("SELECT id FROM sessions WHERE name = 'alpha'")[0].id;
@@ -285,6 +285,7 @@ test('F11: numbers taken --for or imported, and claims made before the branch, l
   assert.equal(s.run(['take', 'migration', '--for', 'alpha'], hub).out.trim(), '0003');
   assert.equal(s.run(['number', 'import', 'migration', '9', '--for', 'alpha'], hub).code, 0);
   assert.deepEqual(s.sql("SELECT n, branch FROM numbers WHERE source != 'seen' ORDER BY n").map((r) => `${r.n} ${r.branch}`), ['2 feat-a', '3 feat-a', '9 feat-a']);
+  s.prs({ 5: 'feat-a' });
   assert.equal(s.run(['queue', 'enter', '--pr', '5'], { cwd: a }).code, 0);
   s.gh({ 'view 5': { number: 5, state: 'MERGED', headRefName: 'feat-a', files: [] } });
   const r = s.run(['queue', 'done', '--pr', '5'], { cwd: a });
