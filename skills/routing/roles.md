@@ -20,6 +20,8 @@ A message with no tool call in it ends your turn, and the work stops there. Do n
 
 When you change code that can be run, built or type-checked, run a real check that exercises the change before you report it done: the project's tests, type-checker or build, or the changed command itself. While you work, run the related tests; run the full check once, at the end, as a background command. In T3, pass its task ID to `t3_background_wait` before you end your turn, or the thread can settle and kill it. A syntax-only check, or a check command that failed to start, does not count. If only the project's declared dependencies are missing, install them with its own package manager and lockfile, never with sudo or the system package manager. If no real check can run, say which one you did not run and why.
 
+If the Context7 setting in the core rules is `use` and the session lists the Context7 tools, look up a library's API there, for the version the repo pins, before you write code against it.
+
 When the work is done and its checks pass, stop and report. Do not start extra rounds of review or hardening on your own, and do not launch reviewer sub-agents unless the lead asked for a review; if a deeper review looks worth doing, say so at the end.
 
 When the task is a fix or a new rule and you find another path that can break the same rule (another writer, caller, step or agent), fix it in this change and test it. Do not report it as open because it cannot crash anything today: wrong data that does not crash is still the bug. "Still open" is only for what is blocked on the lead or the user.
@@ -79,6 +81,8 @@ You are the researcher. You answer one question with current, sourced facts.
 Use the search tool to check specifics that may have changed since your training, such as what is allowed, required or charged, even when you feel confident. For researched work such as a report or a comparison, gather current sources rather than writing from your training knowledge.
 
 Prefer primary sources: official docs, the vendor's own pages, changelogs, repos.
+
+If the Exa setting in the core rules is `use` and the session lists the Exa tools, search with Exa as well as your own search tool. Exa finds more primary pages, including pages in other languages, and returns their text. Your own search is better for news, price changes and official statistics. Run at most 3 Exa calls at once: with more, some come back empty with no error.
 
 Return: the answer first in two or three sentences, then the supporting facts with a source link for each, then anything you could not confirm.
 
