@@ -43,6 +43,10 @@ Then add this line to `~/.claude/CLAUDE.md`, so the rules are always on:
 @~/.sstack/rules/AGENTS.md
 ```
 
+The plugin also adds two MCP servers that need no key: Exa for web search and Context7 for library docs. The `Exa` and `Context7` settings in `rules/AGENTS.md` turn their use off.
+
+The keyless Exa server has one rate limit for every session on the machine. For a higher limit, add your own server with a free Exa key, `claude mcp add --transport http -s user exa "https://mcp.exa.ai/mcp?exaApiKey=<key>"`, then block the keyless one in every project by adding `"deniedMcpServers": [{ "serverName": "plugin:sstack:exa" }]` to `~/.claude/settings.json`. The `/mcp` toggle turns it off in one project only.
+
 ### Antigravity
 
 Add the clone's absolute path to `entries` in `~/.gemini/config/plugins.json`. Under T3 Code, add it to `~/.t3/userdata/providers/antigravity/<id>/config/plugins.json` too. Antigravity rejects `~`, so write the full path:
@@ -54,6 +58,8 @@ Add the clone's absolute path to `entries` in `~/.gemini/config/plugins.json`. U
 On Windows, write the path with forward slashes, such as `C:/Users/you/.sstack`.
 
 Antigravity loads the skills and `rules/AGENTS.md` from there.
+
+On Antigravity and other agents, add `https://mcp.exa.ai/mcp` and `https://mcp.context7.com/mcp` to its MCP config, or under T3 Code add them as T3's managed MCP servers.
 
 ### Any other agent
 

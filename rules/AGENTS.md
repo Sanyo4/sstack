@@ -12,6 +12,8 @@ Change these lines to make S Stack yours. A line in the user's global instructio
 - Runtime: `ask`. Ask once per task, offering Claude Code first, then Antigravity. Or name one runtime to always use.
 - Vendors: `claude`, `antigravity`. Send a repo's code only to these vendors. A repo's instruction file can remove a vendor, never add one.
 - Mobbin: `use` when the session lists the Mobbin tools.
+- Exa: `use` when the session lists the Exa tools. Research searches with Exa as well as the runtime's own search. `off`: briefs tell roles not to use it.
+- Context7: `use` when the session lists the Context7 tools. A builder checks a library's API there before writing code against it. `off`: briefs tell roles not to use it.
 - Copy: `lead`. New or changed words in the product pass a separate critic, then the lead approves them. That covers screens, the product's own pages, and emails the product drafts for a person to send. The user still sees each mock, but does not approve the words. Legal text needs the user's yes on its exact words. So does an email the product sends by itself, as "What needs the user's yes" says. `user` sends every new or changed line to the user for a yes.
 - Check slots: 1. At most this many full test runs at once on this machine. `sstack run-check` reads this line, or the one in `~/.claude/CLAUDE.md` when that file has it, and enforces it.
 
