@@ -45,7 +45,7 @@ Then add this line to `~/.claude/CLAUDE.md`, so the rules are always on:
 
 The plugin also adds two MCP servers that need no key: Exa for web search and Context7 for library docs. The `Exa` and `Context7` settings in `rules/AGENTS.md` turn their use off.
 
-The keyless Exa server has one rate limit for every session on the machine. For a higher limit, add your own server with a free Exa key, `claude mcp add --transport http -s user exa "https://mcp.exa.ai/mcp?exaApiKey=<key>"`, then turn off `plugin:sstack:exa` in `/mcp`, so roles never call the keyless one.
+The keyless Exa server has one rate limit for every session on the machine. For a higher limit, add your own server with a free Exa key, `claude mcp add --transport http -s user exa "https://mcp.exa.ai/mcp?exaApiKey=<key>"`, then block the keyless one in every project by adding `"deniedMcpServers": [{ "serverName": "plugin:sstack:exa" }]` to `~/.claude/settings.json`. The `/mcp` toggle turns it off in one project only.
 
 ### Antigravity
 
