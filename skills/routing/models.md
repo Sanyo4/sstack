@@ -2,6 +2,12 @@
 
 The `routing` table says which model runs each role. This file holds the reasons, the prices and the quirks. When a model ships, edit both together.
 
+## Codex
+
+Mixed and Codex both start on GPT-6.3 Astra high. T3 calls the model `gpt-6.3-astra` and the effort option `reasoningEffort`. Set it to `high` explicitly when selecting the model. Check both fields before inheriting the session's settings.
+
+In Mixed, Astra handles orchestration, design and building. Opus and Neon review the code independently. In Codex, Astra handles every role. Keep independent reviewers even when they share a model. The Claude and Gemini notes below apply only to roles routed to those vendors.
+
 ## Claude
 
 - Opus 5.5 at medium matches or beats Opus 5 at high on coding, in fewer steps. It is strongest on multistep work in a real repo, catches more bugs in review with fewer false alarms, states wrong figures less often, and reads charts and screenshots better than any earlier Opus. It also holds long unattended runs with parallel subagents.
@@ -63,7 +69,7 @@ A model alias (`opus`, `sonnet`) follows the newest model. Pin a full ID (for ex
 ## Gemini
 
 - Gemini 4 Neon is the one Gemini model T3 offers for Antigravity (`gemini-4-neon`). Its thinking level is `thought_level`: `low`, `medium`, `high` or `xhigh`. There is no `max`, so `xhigh` is the top of the ladder.
-- The overwhelm critic runs on Neon so that its model family differs from the Opus screenshot judge's: a second family misses different things. Sonnet is its Claude fallback. Since 7 Dec 2026 it explains the numbers from `skills/prove/measure.mjs` rather than judging from scratch, which Sonnet does well; the measure itself is a script, so a Haiku runner runs it.
+- In Mixed, Neon explains the numbers from `skills/prove/measure.mjs` independently of the Opus screenshot judge. Haiku runs the measurement script. Sonnet is the critic when Claude alone is available.
 - In the routing table Neon runs at high. With Antigravity as the only vendor, every role runs on Neon: scout and runner at medium, the rest at high.
 
 ### Effort data

@@ -15,11 +15,11 @@ This works in any repo, including a new empty one. Read the language, framework,
 
 ## 0. Pick the runtime
 
-Pick the lead's runtime once, before any other work. The allowed runtimes are the ones whose vendor the Vendors setting in the core rules allows, less any the repo's instruction file removes. The request wins when it names one. Otherwise use the Runtime setting. A repo's instruction file only takes runtimes out of the allowed set; it never picks one. A named runtime that is not allowed does not count: tell the user, then ask. If the answer is `ask`, ask one question (to your lead, if you have one; otherwise with the question tool), offering the allowed runtimes, Claude Code first and marked recommended. With one allowed runtime, use it.
+Read the core rules (`~/.sstack/rules/AGENTS.md`) and the `routing` skill. Pick once for the whole task. Use the request or lead's explicit choice, otherwise the Runtime setting. Treat `mix` as `mixed`. Starting in Codex still uses the configured default.
 
-Use the answer for the whole task. Do not ask again inside the same task. Name the runtime in the report.
+Keep only choices allowed by Vendors and the repo's restrictions. Mixed needs Codex, Claude and Antigravity in T3. Codex needs only Codex. For `ask`, offer the allowed choices once in order of preference (Mixed, Codex, Claude Code, Antigravity). With one choice, use it. If the selected choice is blocked, explain why and ask before switching. Direct questions to your lead when you have one.
 
-If the chosen runtime is not the one this session runs on, hand the task to a new session on that runtime, as the `routing` skill says. Its first message carries the request and the chosen runtime. Then stop. If this session cannot start one, say so and stop.
+Match this session against the lead row, including model and effort. Both Mixed and Codex use the same Codex lead. If it matches, continue here. Otherwise use the handoff in `routing`, carrying the request and the exact Runtime choice, then stop. If you cannot hand off, say which session is needed.
 
 ## 1. Restate
 

@@ -64,7 +64,7 @@ The web names above are for a web UI. On another surface, use that platform's ow
 
 ## How to design a screen
 
-Use this method for every build or change that touches a UI. The mock comes before the build.
+Use this method for every build or change that touches a UI. The mock comes before the build. In Mixed and Codex, the Astra lead designs the screen or briefs the `architect` as designer using the `routing` table. Research, copy and review keep their own roles.
 
 1. Check the plan three ways: a design critique (hierarchy, consistency, usability), a UX copy pass (every string earns its place, under the rules above), and an accessibility review (contrast, keyboard, focus, touch target size, screen reader names). Use the runtime's design critique, UX copy and accessibility skills when it has them. If not, do the three checks yourself.
 2. Look at how real apps solve the same screen before you design it. Dispatch `researcher` with the screen's job in one sentence and the platform. Ask for patterns with their sources, never for a design.

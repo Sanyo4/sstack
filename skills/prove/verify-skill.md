@@ -6,7 +6,7 @@ You write it for the next agent, not for a person. It will be read cold, mid-tas
 
 ## Where it lives
 
-The skill lives at `.claude/skills/verify/` in the repo. That is the one place both runtimes can read. Claude Code reads only `.claude/skills/`. Add `.agents/skills.json` with `{"entries":[{"path":".claude/skills"}]}`, so Antigravity reads the same folder.
+The skill lives at `.claude/skills/verify/` in the repo. Codex reads `.claude/skills/verify/SKILL.md` directly in rung 5. Add `.agents/skills.json` with `{"entries":[{"path":".claude/skills"}]}`, so Antigravity reads the same folder.
 
 ```text
 .claude/skills/verify/
