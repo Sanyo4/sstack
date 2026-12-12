@@ -1,6 +1,12 @@
 # S Stack
 
-How I build with coding agents. Nine skills and one page of always-on rules, in plain Markdown, plus one small command-line tool. They work in Claude Code and Antigravity, and use [T3 Code](https://github.com/pingdotgg/t3code) features when they are there.
+How I build with coding agents. Nine skills and one page of core rules, in plain Markdown, plus one small command-line tool. They work in Codex, Claude Code and Antigravity. Mixed uses [T3 Code](https://github.com/pingdotgg/t3code) to run roles across all three.
+
+## Choose models
+
+**Mixed** is the default. Start in Codex on GPT-6.3 Astra high in T3 Code. The lead, designer, architect and builders use Astra high. Every code review gets independent Opus 5.5 high and Gemini 4 Neon high seats. Sonnet 5.5 high handles scoped changes. Haiku 5.5 medium scouts and runs tests. Neon handles copy and research.
+
+Say **“Use Codex for this task”** for Astra high on every role, including both seats on a risk review. Say **“Use Mixed”** or **“Use mix”** to select Mixed explicitly. The choice travels with the task. Starting in Codex still uses the Mixed default unless you choose otherwise.
 
 The rules in one breath: restate the goal and the smallest change. Fix the class of bug, not the case. Prove it on the real thing. Let adversaries try to break it. Ship it as a PR. Route each job to the model that is best at it.
 
@@ -29,6 +35,17 @@ git clone https://github.com/Sanyo4/sstack ~/.sstack
 ```
 
 On Windows: `git clone https://github.com/Sanyo4/sstack "%USERPROFILE%\.sstack"` in cmd, or `"$HOME\.sstack"` in PowerShell. The `claude` commands below expand `~` themselves on every OS.
+
+### Codex
+
+Link the skills once on macOS or Linux. Codex will pick up changes in this clone.
+
+```sh
+mkdir -p ~/.agents/skills
+ln -s ~/.sstack/skills ~/.agents/skills/sstack
+```
+
+On Windows, link the same directories with a directory junction. Start a new Codex session and look for `sstack:s-mode`. It reads the core rules from the clone. For standalone Codex outside T3, choose `codex` and start with GPT-6.3 Astra at high effort.
 
 ### Claude Code
 
@@ -73,7 +90,7 @@ Copy `skills/*` into its skills folder and paste `rules/AGENTS.md` into its inst
 git -C ~/.sstack pull
 ```
 
-On Windows: `git -C "%USERPROFILE%\.sstack" pull` in cmd, or `git -C "$HOME\.sstack" pull` in PowerShell. Both runtimes read the skills straight from the clone, so the pull is the whole update.
+On Windows: `git -C "%USERPROFILE%\.sstack" pull` in cmd, or `git -C "$HOME\.sstack" pull` in PowerShell. The Codex link and Antigravity path point directly at the clone.
 
 ## Make it yours
 
@@ -83,10 +100,10 @@ Fork it and edit. The `Settings` section at the top of `rules/AGENTS.md` holds t
 - `Merge queue: batch` merges ready PRs together, and only PRs that change the same files wait for each other. Set `serial` to merge one PR at a time. Where GitHub offers its own merge queue, the `ship` skill says how to use it instead.
 - `Deploy: auto` lets the agent deploy a merged PR and check it is live. Set `ask` to approve each deploy.
 - `Copy: lead` lets a critic and the lead approve new or changed product words, while you still see each mock. Set `user` to approve every line yourself. Legal text, and emails the product sends by itself, always need your yes.
-- `Runtime`, `Vendors` and `Mobbin` say where work runs and which vendors may see your code.
+- `Runtime` accepts `mixed` (or `mix`), `codex`, `claude`, `antigravity` or `ask` to choose once per task. `Vendors` restricts which vendors may see your code. Mixed requires all three. `Mobbin` controls design research.
 - The model table in `skills/routing/SKILL.md` says which model runs each role.
 
-A line in your global instruction file (`~/.claude/CLAUDE.md`, or Antigravity's global rules) beats the same line here, so you can also keep the repo as it is and override there. A repo's own instruction file can only narrow a setting, never widen one.
+To override the Runtime choice without editing the clone, put the setting in your global instructions (`~/.codex/AGENTS.md`, `~/.claude/CLAUDE.md` or Antigravity's global rules). A repo's own instruction file can only narrow a setting, never widen one.
 
 ## Guardrails
 

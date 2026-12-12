@@ -1,6 +1,6 @@
 # S Stack core
 
-These rules are always on. The skills hold the detail. "The user" is the person this session works for.
+These rules are always on. The skills hold the detail. When a plugin cache has an older copy, use the skills in `~/.sstack/skills/` alongside these rules. "The user" is the person this session works for.
 
 ## Settings
 
@@ -9,8 +9,8 @@ Change these lines to make S Stack yours. A line in the user's global instructio
 - Merge: `gate`. The agent merges its own PR when every check in the `ship` skill passes. `ready` stops at a ready PR for the user to merge.
 - Merge queue: `batch`. Ready PRs merge together, and only PRs that change the same files wait for each other. `serial` merges one PR at a time, and each PR syncs with the default branch before it merges. `sstack queue` reads this line.
 - Deploy: `auto`. After a merge that passed the `ship` checks, the agent deploys it and checks the live service, as the `ship` skill says. `ask` needs the user's yes for each deploy.
-- Runtime: `ask`. Ask once per task, offering Claude Code first, then Antigravity. Or name one runtime to always use.
-- Vendors: `claude`, `antigravity`. Send a repo's code only to these vendors. A repo's instruction file can remove a vendor, never add one.
+- Runtime: `mixed`. Mixed (also `mix`) uses Codex with GPT-6.3 Astra high for the lead, design and builds, with Claude and Antigravity for other roles. `codex` uses Astra high for every role. Other choices are `claude`, `antigravity` and `ask`. Use the `routing` table for each task.
+- Vendors: `codex`, `claude`, `antigravity`. Send a repo's code only to these vendors. A repo's instruction file can remove a vendor, never add one.
 - Mobbin: `use` when the session lists the Mobbin tools.
 - Exa: `use` when the session lists the Exa tools. Research searches with Exa as well as the runtime's own search. `off`: briefs tell roles not to use it.
 - Context7: `use` when the session lists the Context7 tools. A builder checks a library's API there before writing code against it. `off`: briefs tell roles not to use it.
@@ -62,7 +62,7 @@ Retries, re-reads, test runs, pushes to your own branch, merges that pass the `s
 - Run the repo's full check as a background command, so a long run does not use up a tool timeout. Keep to the Check slots setting. When the hub is on, run it as `sstack run-check`.
 - Branch each PR off the default branch, side by side. A PR that builds on another open PR waits as the `ship` skill's "Several PRs" says.
 - Each parallel session that ships a PR is a top-level session that runs S Stack itself. In T3 Code, start it with `t3_thread_launch` and its own worktree; this rule is the user's standing request for that thread. A delegated child or subagent runs one role only: a builder for one change, a reviewer, a runner, copy or research. The `routing` skill says how.
-- Brief each session with its own branch, the chosen runtime, its session name and the lead's thread. When the hub is on, add the output of `sstack status`. When it is off, add any numbers it must use and the files other sessions touch. For a fix, add the invariant and the close-the-loop rule.
+- Brief each session with its own branch, the Runtime choice (keep `mixed` distinct from `codex`), its session name and the lead's thread. When the hub is on, add the output of `sstack status`. When it is off, add any numbers it must use and the files other sessions touch. For a fix, add the invariant and the close-the-loop rule.
 - The user talks to the lead only. A top-level session another session started with `t3_thread_launch` sends every question, mock, yes request and its final report to the lead's thread, as the `s-mode` skill's "Who you answer to" says. The lead answers from what the user already decided, or asks the user in a plain message (so the answer is a user message in its thread), and sends the answer back. A delegated child or subagent role is not such a session: it returns its reply to its caller.
 - A report that leaves a path of the same invariant open goes back to its session. Anything else found on the way goes to the repo's backlog.
 - Merge ready PRs as a batch, as the Merge queue setting says. PRs that change the same files merge in the order they were ready, and the later one syncs on the earlier and passes its check again first. The rest merge back to back with no sync. When the hub is on, `sstack queue` holds the turns, as the `hub` skill says. After the batch, one full check on the default branch gates any deploy. The `ship` skill's "Several PRs" says what to do when it fails.

@@ -22,12 +22,9 @@ Block only for a failing run at this head or a bug a user would hit. A problem t
 
 ## 2. Seats
 
-| Panel | Seats | Use it when |
-|---|---|---|
-| default | one `reviewer` | the diff is not risky |
-| risk | one `reviewer`, plus one seat on Opus 5.5 at high | the diff touches sign-in, money, permissions, data loss or concurrency, changes a rule that every agent or step follows, or you judge it risky |
+Use the `risk` panel when the diff touches sign-in, money, permissions, data loss or concurrency, changes a rule that every agent or step follows, or you judge it risky. Otherwise use `default`.
 
-The reviewer's model comes from the `routing` table. A seat on a vendor the session cannot reach falls back as the `routing` skill's dispatch rule says. Each seat works in its own checkout. Dispatch all seats in one message.
+Load the `routing` table and use the code review row for that panel and the task's Runtime choice. Each listed seat is a separate `reviewer` with its own checkout, even when two seats use the same model. Dispatch all seats in one message.
 
 If every seat is the same model family, say so in the output: the review had no model diversity.
 
@@ -62,7 +59,7 @@ Rerun each finding's targeted command yourself, never the full suite. Keep a fin
 
 ## 6. Rounds
 
-- Round 1 is full. A later round gives a fresh seat the round 1 brief, the findings so far, and only the code that changed since.
+- Round 1 is full. For each later round, use fresh reviewers for the same seats. Give them the round 1 brief, the findings so far, and only the code that changed since.
 - Budget: 2 rounds, or 3 when the `risk` panel ran.
 - Stop when a round returns no blocker and no should.
 - An item still disputed after two replies, or a budget that ends with one open, goes to the user with both sides in a few lines each. A budget that ends is not approval.
