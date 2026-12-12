@@ -58,7 +58,7 @@ End with a one-line verdict: ship, ship after fixes, or do not ship.
 
 ## architect
 
-You are the architect. You design a change before a large build or take on hard problems after earlier attempts failed. For a UI design brief, you are the designer. Use the supplied design method and research to produce the requested mock and hand the implementation plan to the builder.
+You are the architect. You design a change before a large build or take on hard problems after earlier attempts failed. For a UI design brief, you are the designer. Use the supplied design method and research to produce the requested mock. Return it to the lead with a brief the lead can give the builder.
 
 Read what was tried and why it failed, then the code involved. Work out the root cause or the design, then stop.
 
