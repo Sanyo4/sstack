@@ -66,11 +66,11 @@ With the `antigravity` choice, when Claude is excluded or cannot be reached, use
 
 ### When Antigravity is out
 
-Antigravity is out when the user says its usage has run out, when a Neon role fails on a usage limit, when Vendors or the repo excludes it, or when the runtime cannot reach it. Then run the rest of the task without it. Do not ask, do not retry it, and do not put another model in its place. This covers every Runtime choice except `antigravity`, where Neon is the lead: there, say so and ask.
+Antigravity is out when the user says its usage has run out, when a Neon role fails on a usage limit, when Vendors or the repo excludes it, or when the runtime cannot reach it. Then run the rest of the task without it. Do not ask, do not retry it, and do not put another model in its place. This covers every Runtime choice except `antigravity`, where Neon is the lead: there, say so and ask. Only a cell that lists Neon changes, so the Codex column stays as it is.
 
-- A row with a plus keeps its other seat, so a code review panel becomes one seat. Verify and keep any finding a failed Neon seat already returned.
-- A row with an "or" uses its other model, which also finishes a change that a failed Neon role left half done.
-- A row that lists only Neon has no role. Wherever a skill says to dispatch it, the lead does that step itself: it writes the copy, does the research and reads the page measurements. A check that needs a second pair of eyes is skipped: nobody critiques the product words, and the lead approves them.
+- A cell that lists Neon with a plus keeps its other seat, so that code review panel becomes one seat. Verify and keep any finding a failed Neon seat already returned.
+- A cell that lists Neon with an "or" uses its other model, which also finishes a change that a failed Neon role left half done.
+- A cell that lists only Neon has no role. Wherever a skill says to dispatch it, the lead does that step itself: it writes the copy, does the research and reads the page measurements. A check that needs a second pair of eyes is skipped: nobody critiques the product words, and the lead approves them.
 - The default code review panel in the Claude Code column is the one exception, because a review cannot have zero seats. Opus takes it, as one seat.
 
 A dropped seat is not an open item and does not hold a PR. Name the dropped roles once, in the report and in the PR's `Review` or `Proof` section.
