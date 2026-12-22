@@ -5,7 +5,7 @@ description: Use when picking a runtime, model or effort, planning a multi-agent
 
 # Routing
 
-Use the task's Runtime choice throughout. For a standalone review or other task without a choice yet, follow step 0 of `s-mode` using the core rules in `~/.sstack/rules/AGENTS.md`. The default is `mixed` (alias `mix`). Both `mixed` and `codex` run the lead on Codex. Keep the choice in every handoff so that the next lead uses the right column.
+Use the task's Runtime choice throughout. For a standalone review or other task without a choice yet, follow step 0 of `s-mode` using the core rules in `~/.sstack/rules/AGENTS.md`. The default is `mixed` (alias `mix`). `mixed` runs the lead on Claude Code and `codex` runs it on Codex. Keep the choice in every handoff so that the next lead uses the right column.
 
 ## Table
 
@@ -13,12 +13,12 @@ Each name refers to one model and effort in Dispatch. A plus means two independe
 
 | Task | Role | Mixed | Codex | Claude Code or Antigravity |
 |---|---|---|---|---|
-| Lead (orchestrator) | this session | Astra | Astra | Opus for Claude Code, Neon for Antigravity |
-| Design, architecture, planning a large build, system-wide fixes, hardest problems or two failed builds | architect | Astra | Astra | Fable |
-| Multi-step work, migrations, refactors, long runs, charts, spreadsheets, diagrams and financial models | builder | Astra | Astra | Opus or Neon by pace |
-| Code review, audit, break-it default panel | reviewer | Opus + Neon | Astra | Neon |
-| Code review, break-it risk panel | reviewer | Opus + Neon | Astra + Astra | Neon + Opus |
-| Judge screenshots (prove rung 6) or walk a flow from the screen (rung 7) | reviewer | Opus | Astra | Opus |
+| Lead (orchestrator) | this session | Opus | Astra | Opus for Claude Code, Neon for Antigravity |
+| Design, architecture, planning a large build, system-wide fixes, hardest problems or two failed builds | architect | Opus | Astra | Fable |
+| Multi-step work, migrations, refactors, long runs, charts, spreadsheets, diagrams and financial models | builder | Opus | Astra | Opus or Neon by pace |
+| Code review, audit, break-it default panel | reviewer | Astra + Neon | Astra | Neon |
+| Code review, break-it risk panel | reviewer | Astra + Neon | Astra + Astra | Neon + Opus |
+| Judge screenshots (prove rung 6) or walk a flow from the screen (rung 7) | reviewer | Astra | Astra | Opus |
 | Explain page measurements (rung 6) or critique product words before lead approval | reviewer | Neon | Astra | Neon |
 | One scoped change with a clear done condition | worker | Sonnet | Astra | Sonnet, or Neon when Claude is behind pace |
 | UI copy, docs, PR descriptions, release notes and client drafts | copy | Neon | Astra | Neon |
@@ -26,7 +26,7 @@ Each name refers to one model and effort in Dispatch. A plus means two independe
 | Bulk reading, grep, log summaries and classification | scout | Haiku | Astra | Haiku |
 | Tests, builds, scripts, UI click-throughs and page measurement | runner | Haiku | Astra | Haiku |
 
-Keep the copy critic separate from the writer, even when both run on Astra. The code review panels apply only to code review. Each proof or copy check gets its own reviewer as listed.
+In `mixed`, Opus builds and Astra is the second angle: it reviews the code and judges the screens. Keep the copy critic separate from the writer, even when both run on one model. The code review panels apply only to code review. Each proof or copy check gets its own reviewer as listed.
 
 Only the last column uses pace. Compare the share of weekly usage left with the share of the week left for each plan, from the user's numbers. A vendor is behind pace when the former is lower. For builders, take the vendor further ahead of pace. For workers, switch only when Claude is behind. Without numbers take the first model. Report the numbers behind any pace decision.
 
@@ -34,14 +34,14 @@ See `models.md` for model notes.
 
 ## Dispatch
 
-Start every brief with "Every role" and the role's section from `roles.md`. Check the Vendors setting and repo restrictions before sending any code. Never use a blocked vendor. If a required model or effort is unavailable, tell the lead or user which one and ask before changing the selection.
+Start every brief with "Every role" and the role's section from `roles.md`. Check the Vendors setting and repo restrictions before sending any code. Never use a blocked vendor. If Antigravity is out, follow "When Antigravity is out". If any other required model or effort is unavailable, tell the lead or user which one and ask before changing the selection.
 
 | Name | Model and effort | T3 `delegate_task` target |
 |---|---|---|
 | Astra | GPT-6.3 Astra high | `{"providerInstanceId":"codex","model":"gpt-6.3-astra","options":{"reasoningEffort":"high"}}` |
-| Opus | Claude Opus 5.5 high | `{"providerInstanceId":"claudeAgent","model":"claude-opus-5-5","options":{"effort":"high"}}` |
+| Opus | Claude Opus 5.6 high | `{"providerInstanceId":"claudeAgent","model":"claude-opus-5-6","options":{"effort":"high"}}` |
 | Neon | Gemini 4 Neon high | `{"providerInstanceId":"antigravity","model":"gemini-4-neon","options":{"thought_level":"high"}}` |
-| Sonnet | Claude Sonnet 5.5 high | `{"providerInstanceId":"claudeAgent","model":"claude-sonnet-5-5","options":{"effort":"high"}}` |
+| Sonnet | Claude Sonnet 5.6 high | `{"providerInstanceId":"claudeAgent","model":"claude-sonnet-5-6","options":{"effort":"high"}}` |
 | Haiku | Claude Haiku 5.5 medium | `{"providerInstanceId":"claudeAgent","model":"claude-haiku-5-5","options":{"effort":"medium"}}` |
 | Fable | Claude Fable 5.2 high | `{"providerInstanceId":"claudeAgent","model":"claude-fable-5-2","options":{"effort":"high"}}` |
 
@@ -58,15 +58,26 @@ For T3, read `orchestrator_capabilities` once before the first delegation or mod
 
 Outside T3, use the native call for the selected runtime.
 
-- Codex uses `spawn_agent` from an Astra high session. Have each role inherit the model and effort. Mixed requires T3 for its Claude and Gemini roles.
-- Claude Code uses `Agent` with `subagent_type: "general-purpose"`, the corresponding model alias and `isolation: "worktree"` for a separate checkout. Report default effort when the call cannot set it.
+- Codex uses `spawn_agent` from an Astra high session. Have each role inherit the model and effort.
+- Claude Code uses `Agent` with `subagent_type: "general-purpose"`, the corresponding model alias and `isolation: "worktree"` for a separate checkout. Report default effort when the call cannot set it. Mixed requires T3 for its Astra roles.
 - Antigravity uses `invoke_subagent` with `TypeName: "self"`, the role name in `Role`, the brief in `Prompt` and `Workspace: "branch"` for a separate checkout. Omit `Model`. Report the session's model and level for every role.
 
-For the last column only, when the other vendor is excluded or the native runtime cannot reach it, use the lead's vendor. On Claude, replace Neon with Opus for builds and code review, Sonnet for workers, copy, research and critics. On Antigravity, use Neon at medium for scouts and runners and high for the rest when T3 can set the level. Report each fallback.
+With the `antigravity` choice, when Claude is excluded or cannot be reached, use Neon for every role: medium for scouts and runners and high for the rest, when T3 can set the level. Report each fallback.
+
+### When Antigravity is out
+
+Antigravity is out when the user says its usage has run out, when a Neon role fails on a usage limit, when Vendors or the repo excludes it, or when the runtime cannot reach it. Then run the rest of the task without it. Do not ask, do not retry it, and do not put another model in its place. This covers every Runtime choice except `antigravity`, where Neon is the lead: there, say so and ask. Only a cell that lists Neon changes, so the Codex column stays as it is.
+
+- A cell that lists Neon with a plus keeps its other seat, so that code review panel becomes one seat. Verify and keep any finding a failed Neon seat already returned.
+- A cell that lists Neon with an "or" uses its other model, which also finishes a change that a failed Neon role left half done.
+- A cell that lists only Neon has no role. Wherever a skill says to dispatch it, the lead does that step itself: it writes the copy, does the research and reads the page measurements. A check that needs a second pair of eyes is skipped: nobody critiques the product words, and the lead approves them.
+- The default code review panel in the Claude Code column is the one exception, because a review cannot have zero seats. Opus takes it, as one seat.
+
+A dropped seat is not an open item and does not hold a PR. Name the dropped roles once, in the report and in the PR's `Review` or `Proof` section.
 
 ## Whole tasks
 
-A whole task (a feature, a fix that ships its own PR, or a task handed to another runtime by the `s-mode` skill's step 0) is a session of its own that leads S Stack: it routes its roles, runs break-it and ships. In T3, start it with `t3_thread_launch` and `workspaceStrategy` `{ type: "worktree", baseRef: "origin/<default branch>", startFromOrigin: true }`. When changing provider, model or effort, build `modelSelection` from the lead’s Dispatch target. Rename `providerInstanceId` to `instanceId` and keep `model` and `options` unchanged. For Mixed and Codex use `{"instanceId":"codex","model":"gpt-6.3-astra","options":{"reasoningEffort":"high"}}`. This rule is the user's standing request for a new thread for each whole task, which T3 asks for before it opens one. The brief carries the exact Runtime choice, so the new thread does not ask again at `s-mode` step 0. It also names the lead's own thread id (`currentThreadId` in a `t3_thread_list` result) as where the session sends its questions, yes requests, mocks and final report, as the `s-mode` skill's "Who you answer to" says. In a repo where the hub is on (the `hub` skill), it also gives the session name for `sstack session start`. When one arrives, the lead answers from what the user already decided, or asks the user in a plain message (a yes to pass on must be a user message in the lead's thread, as the core rules' exception says), then sends the answer back with `t3_thread_send`. A session that settles with no PR watch or background command running, and whose last message to the lead is not its final report or an open question, has broken that rule: read its thread, and send it back to finish. Outside T3, ask the user to open a thread on that runtime. A delegated child is the wrong home for a whole task: in T3 a child never watches a PR, so it cannot ship, and the user cannot talk to it.
+A whole task (a feature, a fix that ships its own PR, or a task handed to another runtime by the `s-mode` skill's step 0) is a session of its own that leads S Stack: it routes its roles, runs break-it and ships. In T3, start it with `t3_thread_launch` and `workspaceStrategy` `{ type: "worktree", baseRef: "origin/<default branch>", startFromOrigin: true }`. When changing provider, model or effort, build `modelSelection` from the lead’s Dispatch target. Rename `providerInstanceId` to `instanceId` and keep `model` and `options` unchanged. For Mixed use `{"instanceId":"claudeAgent","model":"claude-opus-5-6","options":{"effort":"high"}}`. For Codex use `{"instanceId":"codex","model":"gpt-6.3-astra","options":{"reasoningEffort":"high"}}`. This rule is the user's standing request for a new thread for each whole task, which T3 asks for before it opens one. The brief carries the exact Runtime choice, so the new thread does not ask again at `s-mode` step 0. It also names the lead's own thread id (`currentThreadId` in a `t3_thread_list` result) as where the session sends its questions, yes requests, mocks and final report, as the `s-mode` skill's "Who you answer to" says. In a repo where the hub is on (the `hub` skill), it also gives the session name for `sstack session start`. When one arrives, the lead answers from what the user already decided, or asks the user in a plain message (a yes to pass on must be a user message in the lead's thread, as the core rules' exception says), then sends the answer back with `t3_thread_send`. A session that settles with no PR watch or background command running, and whose last message to the lead is not its final report or an open question, has broken that rule: read its thread, and send it back to finish. Outside T3, ask the user to open a thread on that runtime. A delegated child is the wrong home for a whole task: in T3 a child never watches a PR, so it cannot ship, and the user cannot talk to it.
 
 ## Effort
 

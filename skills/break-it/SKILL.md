@@ -24,7 +24,7 @@ Block only for a failing run at this head or a bug a user would hit. A problem t
 
 Use the `risk` panel when the diff touches sign-in, money, permissions, data loss or concurrency, changes a rule that every agent or step follows, or you judge it risky. Otherwise use `default`.
 
-Load the `routing` table and use the code review row for that panel and the task's Runtime choice. Each listed seat is a separate `reviewer` with its own checkout, even when two seats use the same model. Dispatch all seats in one message.
+Load the `routing` table and use the code review row for that panel and the task's Runtime choice. Each listed seat is a separate `reviewer` with its own checkout, even when two seats use the same model. Dispatch all seats in one message. When Antigravity is out, its seat is dropped, not refilled, as the `routing` skill says.
 
 If every seat is the same model family, say so in the output: the review had no model diversity.
 

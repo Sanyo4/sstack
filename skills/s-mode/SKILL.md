@@ -15,11 +15,11 @@ This works in any repo, including a new empty one. Read the language, framework,
 
 ## 0. Pick the runtime
 
-Read the core rules (`~/.sstack/rules/AGENTS.md`) and the `routing` skill. Pick once for the whole task. Use the request or lead's explicit choice, otherwise the Runtime setting. Treat `mix` as `mixed`. Starting in Codex still uses the configured default.
+Read the core rules (`~/.sstack/rules/AGENTS.md`) and the `routing` skill. Pick once for the whole task. Use the request or lead's explicit choice, otherwise the Runtime setting. Treat `mix` as `mixed`. The runtime a session starts in does not change the choice.
 
-Keep only choices allowed by Vendors and the repo's restrictions. Mixed needs Codex, Claude and Antigravity in T3. Codex needs only Codex. For `ask`, offer the allowed choices once in order of preference (Mixed, Codex, Claude Code, Antigravity). With one choice, use it. If the selected choice is blocked, explain why and ask before switching. Direct questions to your lead when you have one.
+Keep only choices allowed by Vendors and the repo's restrictions. Mixed needs Claude and Codex in T3, and runs without Antigravity when it is out, as `routing` says. Codex needs only Codex. For `ask`, offer the allowed choices once in order of preference (Mixed, Codex, Claude Code, Antigravity). With one choice, use it. If the selected choice is blocked, explain why and ask before switching. Direct questions to your lead when you have one.
 
-Match this session against the lead row, including model and effort. Both Mixed and Codex use the same Codex lead. If it matches, continue here. Otherwise use the handoff in `routing`, carrying the request and the exact Runtime choice, then stop. If you cannot hand off, say which session is needed.
+Match this session against the lead row, including model and effort. If it matches, continue here. Otherwise use the handoff in `routing`, carrying the request and the exact Runtime choice, then stop. If you cannot hand off, say which session is needed.
 
 ## 1. Restate
 
