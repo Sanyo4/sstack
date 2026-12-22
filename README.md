@@ -101,7 +101,7 @@ Fork it and edit. The `Settings` section at the top of `rules/AGENTS.md` holds t
 - `Merge: gate` lets the agent merge its own PR when every check passes. Set `ready` if you want to press merge yourself.
 - `Merge queue: batch` merges ready PRs together, and only PRs that change the same files wait for each other. Set `serial` to merge one PR at a time. Where GitHub offers its own merge queue, the `ship` skill says how to use it instead.
 - `Deploy: auto` lets the agent deploy a merged PR and check it is live. Set `ask` to approve each deploy.
-- `Copy: lead` lets a critic and the lead approve new or changed product words, while you still see each mock. Set `user` to approve every line yourself. Legal text, and emails the product sends by itself, always need your yes.
+- `Copy: lead` lets the lead approve new or changed product words, after a critic when the routing table has one, while you still see each mock. Set `user` to approve every line yourself. Legal text, and emails the product sends by itself, always need your yes.
 - `Runtime` accepts `mixed` (or `mix`), `codex`, `claude`, `antigravity` or `ask` to choose once per task. `Vendors` restricts which vendors may see your code. Mixed requires Claude and Codex, and uses Antigravity when it is available. `Mobbin` controls design research.
 - The model table in `skills/routing/SKILL.md` says which model runs each role.
 

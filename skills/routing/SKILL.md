@@ -59,7 +59,7 @@ For T3, read `orchestrator_capabilities` once before the first delegation or mod
 Outside T3, use the native call for the selected runtime.
 
 - Codex uses `spawn_agent` from an Astra high session. Have each role inherit the model and effort.
-- Claude Code uses `Agent` with `subagent_type: "general-purpose"`, the corresponding model alias and `isolation: "worktree"` for a separate checkout. Report default effort when the call cannot set it. Mixed requires T3 for its Astra and Neon roles.
+- Claude Code uses `Agent` with `subagent_type: "general-purpose"`, the corresponding model alias and `isolation: "worktree"` for a separate checkout. Report default effort when the call cannot set it. Mixed requires T3 for its Astra roles.
 - Antigravity uses `invoke_subagent` with `TypeName: "self"`, the role name in `Role`, the brief in `Prompt` and `Workspace: "branch"` for a separate checkout. Omit `Model`. Report the session's model and level for every role.
 
 With the `antigravity` choice, when Claude is excluded or cannot be reached, use Neon for every role: medium for scouts and runners and high for the rest, when T3 can set the level. Report each fallback.
@@ -68,8 +68,9 @@ With the `antigravity` choice, when Claude is excluded or cannot be reached, use
 
 Antigravity is out when the user says its usage has run out, when a Neon role fails on a usage limit, when Vendors or the repo excludes it, or when the runtime cannot reach it. Then run the rest of the task without it. Do not ask, do not retry it, and do not put another model in its place. This covers every Runtime choice except `antigravity`, where Neon is the lead: there, say so and ask.
 
-- A row that lists Neon with another model runs on the other model alone. A code review panel becomes one seat.
-- A row that lists only Neon has no role. The lead writes the copy, does the research and reads the page measurements itself. Nobody critiques the product words: the lead approves them.
+- A row with a plus keeps its other seat, so a code review panel becomes one seat. Verify and keep any finding a failed Neon seat already returned.
+- A row with an "or" uses its other model, which also finishes a change that a failed Neon role left half done.
+- A row that lists only Neon has no role. Wherever a skill says to dispatch it, the lead does that step itself: it writes the copy, does the research and reads the page measurements. A check that needs a second pair of eyes is skipped: nobody critiques the product words, and the lead approves them.
 - The default code review panel in the Claude Code column is the one exception, because a review cannot have zero seats. Opus takes it, as one seat.
 
 A dropped seat is not an open item and does not hold a PR. Name the dropped roles once, in the report and in the PR's `Review` or `Proof` section.
