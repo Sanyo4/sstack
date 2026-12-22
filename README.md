@@ -4,9 +4,11 @@ How I build with coding agents. Nine skills and one page of core rules, in plain
 
 ## Choose models
 
-**Mixed** is the default. Start in Codex on GPT-6.3 Astra high in T3 Code. The lead, designer, architect and builders use Astra high. Every code review gets independent Opus 5.5 high and Gemini 4 Neon high seats. Sonnet 5.5 high handles scoped changes. Haiku 5.5 medium scouts and runs tests. Neon handles copy and research.
+**Mixed** is the default. Start in Claude Code on Opus 5.6 high in T3 Code. The lead, designer, architect and builders use Opus 5.6 high. GPT-6.3 Astra high is the second angle: it reviews every code change and judges the screenshots. Gemini 4 Neon high takes a second review seat and handles copy and research. Sonnet 5.6 high handles scoped changes. Haiku 5.5 medium scouts and runs tests.
 
-Say **“Use Codex for this task”** for Astra high on every role, including both seats on a risk review. Say **“Use Mixed”** or **“Use mix”** to select Mixed explicitly. The choice travels with the task. Starting in Codex still uses the Mixed default unless you choose otherwise.
+When Antigravity runs out of usage, Mixed carries on without it. Its review seat stays empty, and the lead does the copy and research. No other model takes a second turn in its place.
+
+Say **“Use Codex for this task”** for Astra high on every role, including both seats on a risk review. Say **“Use Mixed”** or **“Use mix”** to select Mixed explicitly. The choice travels with the task. The runtime you start in does not change it: a Mixed task started in Codex moves to an Opus lead.
 
 The rules in one breath: restate the goal and the smallest change. Fix the class of bug, not the case. Prove it on the real thing. Let adversaries try to break it. Ship it as a PR. Route each job to the model that is best at it.
 
@@ -100,7 +102,7 @@ Fork it and edit. The `Settings` section at the top of `rules/AGENTS.md` holds t
 - `Merge queue: batch` merges ready PRs together, and only PRs that change the same files wait for each other. Set `serial` to merge one PR at a time. Where GitHub offers its own merge queue, the `ship` skill says how to use it instead.
 - `Deploy: auto` lets the agent deploy a merged PR and check it is live. Set `ask` to approve each deploy.
 - `Copy: lead` lets a critic and the lead approve new or changed product words, while you still see each mock. Set `user` to approve every line yourself. Legal text, and emails the product sends by itself, always need your yes.
-- `Runtime` accepts `mixed` (or `mix`), `codex`, `claude`, `antigravity` or `ask` to choose once per task. `Vendors` restricts which vendors may see your code. Mixed requires all three. `Mobbin` controls design research.
+- `Runtime` accepts `mixed` (or `mix`), `codex`, `claude`, `antigravity` or `ask` to choose once per task. `Vendors` restricts which vendors may see your code. Mixed requires Claude and Codex, and uses Antigravity when it is available. `Mobbin` controls design research.
 - The model table in `skills/routing/SKILL.md` says which model runs each role.
 
 To override the Runtime choice without editing the clone, put the setting in your global instructions (`~/.codex/AGENTS.md`, `~/.claude/CLAUDE.md` or Antigravity's global rules). A repo's own instruction file can only narrow a setting, never widen one.
