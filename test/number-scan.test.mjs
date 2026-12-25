@@ -254,7 +254,7 @@ test('a folder or file that a readable ref lists and git cannot open is an error
       damage(objectFile(s, oid));
       const r = s.run(['take', kind, '--session', 'a']);
       assert.equal(r.code, 1, `${name}: ${r.all}`);
-      assert.match(r.err, /git cannot open .* on mate \(.*\), so the numbers in use are not known\. Fetch that branch again/);
+      assert.match(r.err, /git cannot open .* on mate \(.*\), so the numbers in use are not known\. Run `git fetch --refetch origin`/);
     }
   }
 });
@@ -282,13 +282,15 @@ test('a ref with both spellings of the folder counts the numbers in both', (t) =
   }
 });
 
-test('a folder whose last entry is cut short is an error', (t) => {
+test('a folder with an entry cut short, or with no space after its mode, is an error', (t) => {
   const s = setup(t, { init: false });
   const raw = (args, input) => spawnSync(REAL_GIT, args, { cwd: s.dir, env: s.env, input }).stdout.toString().trim();
   const whole = Buffer.concat([Buffer.from('100644 0030_a.sql\0'), Buffer.alloc(20, 1)]);
-  // Cut in the name, then in the object id; alone, and after a whole entry.
-  for (const [before, length] of [[0, 12], [0, 24], [1, 12], [1, 24]]) {
-    const bad = raw(['hash-object', '-t', 'tree', '-w', '--literally', '--stdin'], Buffer.concat([...Array(before).fill(whole), whole.subarray(0, length)]));
+  const noSpace = Buffer.concat([Buffer.from('1006440030_a.sql\0'), Buffer.alloc(20, 1)]);
+  const [inName, inOid] = [whole.subarray(0, 12), whole.subarray(0, 24)];
+  // Alone, and next to a whole entry.
+  for (const parts of [[inName], [inOid], [whole, inName], [whole, inOid], [noSpace], [noSpace, whole]]) {
+    const bad = raw(['hash-object', '-t', 'tree', '-w', '--literally', '--stdin'], Buffer.concat(parts));
     s.git(['tag', '-f', 'bad', raw(['mktree'], `040000 tree ${bad}\tdb\n`)]);
     assert.throws(() => highestOnAnyRef(s.dir, DIR), /git tree \w+ is damaged/);
   }
