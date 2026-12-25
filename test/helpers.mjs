@@ -28,6 +28,23 @@ const a = process.argv.slice(2);
 fs.appendFileSync(process.env.FAKE_GH_LOG, a.join(' ') + '\\n');
 let data = {};
 try { data = JSON.parse(fs.readFileSync(process.env.FAKE_GH, 'utf8')); } catch {}
+// The repo gh would pick for the folder.
+if (a[0] === 'browse') { if (data.browse === null) process.exit(1); process.stdout.write((data.browse || 'https://github.com/o/r') + '\\n'); process.exit(0); }
+// One request for many branches: each alias bN gets the answer 'list <branch>' has, or null when there is
+// none (GitHub then reports an error, and gh exits 1). 'graphql' answers the whole request: { body, exit }.
+if (a[0] === 'api' && a[1] === 'graphql') {
+  if (data.graphql) { process.stdout.write(data.graphql.body); process.exit(data.graphql.exit); }
+  const vars = {};
+  a.forEach((x, i) => { if (a[i - 1] === '-f') vars[x.slice(0, x.indexOf('='))] = x.slice(x.indexOf('=') + 1); });
+  const answer = {};
+  for (const [, alias, name] of vars.query.matchAll(/(\\w+):repository\\([^{]*\\{pullRequests\\(headRefName:\\$(\\w+)/g)) {
+    const list = data['list ' + vars[name]];
+    answer[alias] = list ? { pullRequests: { nodes: list } } : null;
+  }
+  const failed = Object.values(answer).includes(null);
+  process.stdout.write(JSON.stringify({ data: answer, ...(failed ? { errors: [{ message: 'fake gh: no answer' }] } : {}) }));
+  process.exit(failed ? 1 : 0);
+}
 const key = a[0] === 'pr' && a[1] === 'list' ? 'list ' + a[a.indexOf('--head') + 1]
   : a[0] === 'pr' && a[1] === 'view' ? 'view ' + a[2] : null;
 if (!key || !(key in data)) { process.stderr.write('fake gh: no answer for ' + a.join(' ')); process.exit(1); }
