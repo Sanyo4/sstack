@@ -96,16 +96,20 @@ test('the highest number and its label, whatever the ref, the path and the names
   assert.deepEqual(top({ ...FILE, path: './DECISIONS.md' }, join(s.dir, 'app')), { n: 7, label: '### D-7b · é, no newline at the end' });
   assert.equal(top({ ...DIR, dir: 'README.md' }), null);
   assert.equal(top({ ...DIR, dir: 'nope' }), null);
+  assert.equal(top({ ...DIR, dir: 'README.md/sub' }), null);
+  assert.equal(top({ dir: 'DECISIONS.md', file: FILE.line }), null); // a file where the folder should be, whatever is in it
+  assert.deepEqual(top({ dir: '.', file: '^(p)' }).label, 'pnpm-lock.yaml');
   assert.deepEqual(top(FILE), { n: 7, label: '### D-7b · é, no newline at the end' });
   assert.equal(top({ ...FILE, path: 'DECISIONS.md/' }).n, 7);
-  for (const dir of ['/db', ':/db', '../db']) assert.throws(() => top({ ...DIR, dir }), /must be a path from the repo's top folder/);
+  for (const dir of ['', '/db', ':/db', '../db']) assert.throws(() => top({ ...DIR, dir }), /must be a path from the repo's top folder/);
   assert.deepEqual(top({ path: 'db', line: '^(\\d+)_' }), { n: 50, label: '0050_dir' });
 
   assert.deepEqual([...numbersAt(s.dir, 'v1', FILE)], [[2, ['### D-2 · two', '### D-2 · again']], [7, ['### D-7b · é, no newline at the end']]]);
   assert.deepEqual(numbersAt(s.dir, 'v1', DIR).get(2), ['0002_x.sql', '0002_y.sql']);
   assert.deepEqual(numbersAt(s.dir, 'v1', DIR).get(11), ['0011_a b.sql']);
-  const each = numbersAtEach(s.dir, ['main', 'v1', 'no-such-ref', 'a-blob'], DIR);
-  assert.deepEqual([...each].map(([ref, found]) => [ref, found.size]), [['main', 1], ['v1', 5], ['no-such-ref', 0], ['a-blob', 0]]);
+  const same = s.git(['rev-parse', 'main']);
+  const each = numbersAtEach(s.dir, ['main', 'v1', 'no-such-ref', same, 'a-blob'], DIR);
+  assert.deepEqual([...each].map(([ref, found]) => [ref, found.size]), [['main', 1], ['v1', 5], ['no-such-ref', 0], [same, 1], ['a-blob', 0]]);
 });
 
 // A commit on `ref`, on top of main, with `dir` holding main's migration and one file of this name (bytes).
@@ -125,6 +129,7 @@ test('check tells names apart by their bytes, and finds a conflict however the f
   for (const [onMain, onFeat, taken, says, dir = 'db'] of [
     [latin1(0xe9), latin1(0xe8), true, 'N2 0002 is already on main as 0002_caf\\351.sql.'],
     ['0002_café.sql', '0002_café.sql', false, 'N1 0002 (0002_café.sql) was never taken'],
+    ['0002_é.sql'.normalize('NFD'), '0002_é.sql'.normalize('NFD'), false, `N1 0002 (${'0002_é.sql'.normalize('NFD')}) was never taken`],
     ['0002_a.sql', '0002_a.sql', false, 'N1 0002 (0002_a.sql) was never taken', './db/'],
     [latin1(0xe9), latin1(0xe9), false, 'N1 0002 (0002_caf\\351.sql) was never taken', 'dé'.normalize('NFD')],
   ]) {
@@ -174,6 +179,65 @@ test('a ref with a missing object is skipped, a file git cannot read or a repo w
   assert.throws(() => highestOnAnyRef(s.dir, FILE), /git can read no ref in this repo/);
 });
 
+// The file of a loose object, made writable.
+function objectFile(s, oid) {
+  const file = join(s.dir, '.git', 'objects', oid.slice(0, 2), oid.slice(2));
+  chmodSync(file, 0o644);
+  return file;
+}
+
+test('one damaged branch costs status one line, and hides no clash from a push', (t) => {
+  const s = setup(t);
+  const open = (branch, files) => {
+    s.git(['checkout', '-q', '-b', branch, 'main']);
+    for (const [f, text] of files) s.write(f, text);
+    s.commit(branch);
+    assert.equal(s.run(['session', 'start', `s-${branch}`]).code, 0);
+  };
+  open('mate', [['db/0005_mate.sql', '']]);
+  open('other', [['db/0002_other.sql', '']]);
+  open('mine', [['db/0002_mine.sql', '']]);
+  const sha = s.git(['rev-parse', 'mine']);
+  const push = () => s.run(['check', '--push'], { input: `refs/heads/mine ${sha} refs/heads/mine ${'0'.repeat(40)}\n` });
+  const whole = [push(), s.run(['status'])];
+  rmSync(objectFile(s, s.git(['rev-parse', 'mate:db'])));
+
+  const r = push();
+  assert.equal(r.code, 4, r.all);
+  for (const line of whole[0].err.trim().split('\n')) assert.ok(r.err.includes(line), `${line}\n---\n${r.err}`);
+  assert.match(r.err, /N1 0002 \(0002_mine\.sql\) was never taken/);
+  assert.match(r.err, /N2 0002 is also added by branch other/);
+  assert.match(r.err, /N2 no migration was compared with branch mate \(s-mate\): git cannot open db on mate/);
+  const st = s.run(['status']);
+  assert.equal(st.code, 0, st.all);
+  assert.match(st.out, /next migration: not known\. git cannot open db on mate/);
+  assert.match(st.out, /next decision: D-2/);
+  assert.equal(st.out.split('\n').length, whole[1].out.split('\n').length);
+
+  // The pushed branch itself: nothing is known about its numbers, so the push stops.
+  rmSync(objectFile(s, s.git(['rev-parse', 'mine:db'])));
+  const own = push();
+  assert.equal(own.code, 4, own.all);
+  assert.match(own.err, /N1 the migration numbers of mine cannot be checked: git cannot open db/);
+});
+
+test('a legal push passes with a note when another branch cannot be read', (t) => {
+  const s = setup(t);
+  s.git(['checkout', '-q', '-b', 'mate']);
+  s.write('db/0005_mate.sql', '');
+  s.commit('mate');
+  assert.equal(s.run(['session', 'start', 's-mate']).code, 0);
+  s.git(['checkout', '-q', '-b', 'mine', 'main']);
+  assert.equal(s.run(['session', 'start', 's-mine']).code, 0);
+  const n = s.run(['take', 'migration']).out.trim();
+  s.write(`db/${n}_mine.sql`, '');
+  s.commit('mine');
+  rmSync(objectFile(s, s.git(['rev-parse', 'mate:db'])));
+  const r = s.run(['check']);
+  assert.equal(r.code, 0, r.all);
+  assert.match(r.out, /N2 no migration was compared with branch mate/);
+});
+
 test('a folder or file that a readable ref lists and git cannot open is an error, never "no numbers"', (t) => {
   for (const damage of [(file) => rmSync(file), (file) => writeFileSync(file, '')]) {
     for (const [name, kind] of [['mate:db', 'migration'], ['mate:db/sub', 'nested'], ['mate:DECISIONS.md', 'decision'], ['mate^{tree}', 'decision']]) {
@@ -186,12 +250,11 @@ test('a folder or file that a readable ref lists and git cannot open is an error
       s.commit('mate');
       const oid = s.git(['rev-parse', name]);
       s.git(['checkout', '-q', 'main']);
-      const file = join(s.dir, '.git', 'objects', oid.slice(0, 2), oid.slice(2));
-      chmodSync(file, 0o644);
-      damage(file);
+      writeFileSync(join(s.dir, '.git', 'refs', 'heads', 'aaa'), `${'1'.repeat(40)}\n`); // left out, and hides no error after it
+      damage(objectFile(s, oid));
       const r = s.run(['take', kind, '--session', 'a']);
       assert.equal(r.code, 1, `${name}: ${r.all}`);
-      assert.match(r.err, /git cannot open .*, so the numbers in use are not known/);
+      assert.match(r.err, /git cannot open .* on mate \(.*\), so the numbers in use are not known\. Fetch that branch again/);
     }
   }
 });
