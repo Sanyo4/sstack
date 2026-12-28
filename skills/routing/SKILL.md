@@ -36,7 +36,7 @@ See `models.md` for model notes.
 
 ## Dispatch
 
-Assemble each brief as `roles.md` directs. Check the Vendors setting and repo restrictions before sending any code. Never use a blocked vendor. If Antigravity is out, follow "When Antigravity is out". If any other required model or effort is unavailable, tell the lead or user which one and ask before changing the selection.
+For direct public research, follow “Web research” in `roles.md`. Assemble each brief as that file directs. Pass the effective Firecrawl setting through roles and whole-task handoffs, including `off`. If the user sets a total budget, divide the remaining credits across parallel briefs and reconcile usage before reassigning any. Check the Vendors setting and repo restrictions before sending any code. Never use a blocked vendor. If Antigravity is out, follow "When Antigravity is out". If any other required model or effort is unavailable, tell the lead or user which one and ask before changing the selection.
 
 | Name | Model and effort | T3 `delegate_task` target |
 |---|---|---|
@@ -79,7 +79,7 @@ A whole task needs a lead that can route, review and ship. Keep the current task
 
 - For an independent worktree, honour a requested base. Otherwise use `{ type: "worktree", baseRef: "origin/<default branch>", startFromOrigin: true }` when origin has that branch. Without a remote, use the local default branch with `startFromOrigin: false`. For work depending on unpublished commits, use the local parent branch with `startFromOrigin: false`. Never create a remote for local preparation.
 - Keep read-only work in the project root. An existing task’s handoff must preserve its branch and unpublished work. A new worktree omits uncommitted changes.
-- Build `modelSelection` from the lead row’s Dispatch target, renaming `providerInstanceId` to `instanceId`. For both Mixed and Codex use `{"instanceId":"codex","model":"gpt-6.3-astra","options":{"reasoningEffort":"high"}}`. Pass the exact Runtime choice, original request, deadline, publication limit, session name and lead thread ID. Follow `s-mode` for questions and reports. If a session settles without a final report, question or active watch or wait, read its thread and send it back to finish.
+- Build `modelSelection` from the lead row’s Dispatch target, renaming `providerInstanceId` to `instanceId`. For both Mixed and Codex use `{"instanceId":"codex","model":"gpt-6.3-astra","options":{"reasoningEffort":"high"}}`. Pass the exact Runtime choice, original request, deadline, publication limit, Firecrawl setting and any remaining allocation, session name and lead thread ID. Follow `s-mode` for questions and reports. If a session settles without a final report, question or active watch or wait, read its thread and send it back to finish.
 
 ## Recordings
 

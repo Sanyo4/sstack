@@ -14,7 +14,7 @@ Change these lines to make S Stack yours. A line in the user's global instructio
 - Mobbin: `use` when the session lists the Mobbin tools.
 - Exa: `use` when the session lists the Exa tools. Research searches with Exa as well as the runtime's own search. `off`: briefs tell roles not to use it.
 - Context7: `use` when the session lists the Context7 tools. A builder checks a library's API there before writing code against it. `off`: briefs tell roles not to use it.
-- Firecrawl: `use` when the session lists the Firecrawl tools, up to 100 credits per task. This line is the user's yes for that spend; more needs a new yes. Only the user accepts a data provider's terms. `off`: briefs tell roles not to use it.
+- Firecrawl: `use`. Use Firecrawl whenever it can help with permitted public web research, including direct answers, docs, design and data. Follow “Web research” in `skills/routing/roles.md`. Available plan credits are approved with no S Stack cap. Only the user accepts provider terms or approves new charges. Carry `off` or any tighter limit through every handoff.
 - Copy: `lead`. New or changed words in the product pass a separate critic, then the lead approves them. That covers screens, the product's own pages, and emails the product drafts for a person to send. The user still sees each mock, but does not approve the words. Legal text needs the user's yes on its exact words. So does an email the product sends by itself, as "What needs the user's yes" says. `user` sends every new or changed line to the user for a yes.
 - Check slots: 1. At most this many full test runs at once on this machine. `sstack run-check` reads this line, or the one in `~/.claude/CLAUDE.md` when that file has it, and enforces it.
 
@@ -46,7 +46,7 @@ These actions need the user's yes, in their own message or through a permission 
 - Publishing a package, release or page hosted outside the product. The product's own pages ship under the Deploy setting.
 - Legal text, and the text of an email the product sends by itself, on their exact words.
 - New or changed product words, when the Copy setting is `user`.
-- Anything that costs money.
+- Anything that costs money. Using approved Firecrawl credits is covered above. Purchases, paid overages, automatic top-ups and plan changes still need a yes.
 - Deleting data.
 - Sending a message to a person outside the session.
 - Changing a live service, including turning a switch on in production.

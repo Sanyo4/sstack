@@ -71,7 +71,7 @@ The plugin also adds two MCP servers that need no key: Exa for web search and Co
 
 The keyless Exa server has one rate limit for every session on the machine. For a higher limit, add your own server with a free Exa key, `claude mcp add --transport http -s user exa "https://mcp.exa.ai/mcp?exaApiKey=<key>"`, then block the keyless one in every project by adding `"deniedMcpServers": [{ "serverName": "plugin:sstack:exa" }]` to `~/.claude/settings.json`. The `/mcp` toggle turns it off in one project only.
 
-Firecrawl is not bundled, because it needs an account and spends credits. To use it, add it with `claude mcp add --transport http -s user firecrawl https://mcp.firecrawl.dev/v2/mcp-oauth` and sign in through `/mcp`. The `Firecrawl` setting caps what one task may spend. Accept a provider's terms yourself, in the Firecrawl dashboard, only for the providers you want.
+Firecrawl needs your account. In Claude Code, add it with `claude mcp add --transport http -s user firecrawl https://mcp.firecrawl.dev/v2/mcp-oauth` and sign in through `/mcp`. In other runtimes connect the Firecrawl tools through the host.
 
 ### Antigravity
 
@@ -108,6 +108,7 @@ Fork it and edit. The `Settings` section at the top of `rules/AGENTS.md` holds t
 - `Deploy: auto` lets the agent deploy a merged PR and check it is live. Set `ask` to approve each deploy.
 - `Copy: lead` lets the lead approve new or changed product words, after an independent critique, while you still see each mock. Set `user` to approve every line yourself. Legal text, and emails the product sends by itself, always need your yes.
 - `Runtime` accepts `mixed` (or `mix`), `codex`, `claude`, `antigravity` or `ask` to choose once per task. `Vendors` restricts which vendors may see your code. Mixed requires Claude and Codex. Antigravity is optional for writing. `Mobbin` controls design research.
+- `Firecrawl` defaults to `use` wherever it can help with public web research. That includes searches, page extraction, competitor research, docs, scoped crawls, batches and structured data. S Stack sets no per-task credit cap. Account limits still apply. Extra charges need your approval and only you can accept provider terms. Set `Firecrawl: off` to disable it or give a task a smaller budget.
 - The model table in `skills/routing/SKILL.md` says which model runs each role.
 
 To override the Runtime choice without editing the clone, put the setting in your global instructions (`~/.codex/AGENTS.md`, `~/.claude/CLAUDE.md` or Antigravity's global rules). A repo's own instruction file can only narrow a setting, never widen one.
