@@ -79,7 +79,8 @@ A dropped seat is not an open item and does not hold a PR. Name the dropped role
 
 A whole task needs a lead that can route, review and ship. Keep the current task here if the lead row matches, including effort. Independent parallel PRs each need their own lead and worktree. When a separate session is needed, use `t3_thread_launch` only when the user and host allow a new thread. Otherwise tell the user which session is needed. A child role cannot take over shipping.
 
-- For a new independent change use `workspaceStrategy` `{ type: "worktree", baseRef: "origin/<default branch>", startFromOrigin: true }`. Keep read-only work in the project root. Preserve an existing task’s branch and unpublished changes on handoff.
+- For an independent worktree, honour a requested base. Otherwise use `{ type: "worktree", baseRef: "origin/<default branch>", startFromOrigin: true }` when origin has that branch. Without a remote, use the local default branch with `startFromOrigin: false`. For work depending on unpublished commits, use the local parent branch with `startFromOrigin: false`. Never create a remote for local preparation.
+- Keep read-only work in the project root. An existing task’s handoff must preserve its branch and unpublished work. A new worktree omits uncommitted changes.
 - Build `modelSelection` from the lead row’s Dispatch target, renaming `providerInstanceId` to `instanceId`. For both Mixed and Codex use `{"instanceId":"codex","model":"gpt-6.3-astra","options":{"reasoningEffort":"high"}}`. Pass the exact Runtime choice, original request, deadline, publication limit, session name and lead thread ID. Follow `s-mode` for questions and reports. If a session settles without a final report, question or active watch or wait, read its thread and send it back to finish.
 
 ## Recordings

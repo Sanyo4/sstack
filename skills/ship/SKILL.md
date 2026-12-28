@@ -76,7 +76,7 @@ Evaluate holds using the trusted base rules, including both paths of a rename. A
 - The Merge setting is `ready`. When this is the only hold, report the PR ready and do not ask.
 - The repo's instruction file says its PRs are merged by hand.
 - A changed file is an instruction file (`AGENTS.md`, `CLAUDE.md`, `rules/AGENTS.md`), is anything under `.claude/` or `.agents/` (skills, agents, commands, hooks, settings), is under `.github/workflows/`, or is a path the repo's instruction file marks as held. A PR never merges itself under rules it changed. The one exception is the feature map, `.claude/skills/verify/features/`, which UI PRs update as the `prove` skill says.
-- For S Stack itself (the base checkout supplies S Stack’s `rules/AGENTS.md` and `skills/ship/SKILL.md`), also hold changes under `skills/`, `rules/`, `hooks/` or `.claude-plugin/`, and changes to `plugin.json`. Include additions, deletions and moves. These extra paths do not hold unrelated repos.
+- For S Stack itself (the base checkout supplies S Stack’s `rules/AGENTS.md` and `skills/ship/SKILL.md`), also hold changes under `skills/`, `rules/`, `hooks/` or `.claude-plugin/`, and changes to `plugin.json` or any hook installed by S Stack, including `templates/pre-push`. Include additions, deletions and moves. These extra paths do not hold unrelated repos.
 - The PR has the `hold` label, or its title holds "stop-gap" or "[do not merge]".
 
 ### What to do
