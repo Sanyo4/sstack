@@ -1,22 +1,31 @@
 ---
 name: ship
-description: Use to take a finished change to a pull request and on to merge - "ship it", "full send", "full stop", "file a PR", "open a PR", "babysit", "watch the PR", "merge it". Proves, reviews, files, watches and merges when every merge check passes. Stops at ready when asked to hold, when the Merge setting is ready, or when something holds the PR.
+description: Use to take a finished change to a pull request and on to merge - "prepare only", "prepare, don’t file", "ship it", "full send", "full stop", "file a PR", "open a PR", "babysit", "watch the PR", "merge it". Proves, reviews, files, watches and merges when every merge check passes. Stops at ready when asked to hold, when the Merge setting is ready, or when something holds the PR.
 ---
 
 # Ship
 
 ## Where to stop
 
+Resolve this before any external action, including initial setup. The most restrictive explicit limit wins across the entire batch and its handoffs. A request to hold an open PR remains distinct from local preparation.
+
 | The user said | Stop at |
 |---|---|
 | nothing special, "ship", "full send" | merged, when the Merge setting is `gate` and every merge check passes; ready otherwise |
+| "prepare only", "prepare, don’t file", "local only" | prepared locally after step 3, even with Merge set to `gate` |
 | "full stop", "hold", "ready only" | ready: PR open, merge checks read, not merged. Add the `hold` label |
 | "file a PR", "open a PR" | filed: PR open, no watch |
 | "babysit #N", "watch #N" | start at step 5 on that PR |
 
+### Local preparation
+
+Commit on a local branch. Run steps 2 and 3 locally, using the available base when offline. Save the intended PR body, base and head SHAs, evidence links and verdict in a private local note outside tracked files, one per branch. When blocked, record the gap locally and report it. Never create a remote, push, file even a draft, watch, enter the queue, merge or deploy. Pause the hub session and report the branch, commit and note path. This overrides every filing instruction, including failure handling.
+
+On a later explicit request to file or ship, resume the session, fetch and sync. Check that the local work still matches the request. Repeat proof and review for changed heads, bases or stale conditions before filing. A request to file stops at filed.
+
 ## What a ship request allows
 
-Without asking, you may: push this branch; force-push it with `--force-with-lease` after a rebase; open the PR; use the proof methods the `prove` skill needs, even where a project file says to ask first; reply to review bots; and merge when every merge check passes and the Merge setting is `gate`.
+Within the requested stopping point, you may: push this branch; force-push it with `--force-with-lease` after a rebase; open the PR; use the proof methods the `prove` skill needs, even where a project file says to ask first; reply to review bots; and merge when every merge check passes and the Merge setting is `gate`.
 
 It never covers the yes-list in the core rules.
 
@@ -24,7 +33,7 @@ It never covers the yes-list in the core rules.
 
 1. Branch. On the default branch, branch first. One PR per feature or fix, off the default branch unless "Several PRs" allows a base PR.
 2. Prove. Sync with the default branch first, so the proof covers the base the PR lands on. Then the `prove` skill. An eval that costs money needs the user's yes first. When the hub is on (the `hub` skill), run the full check as `sstack run-check`.
-3. Break it. The `break-it` skill.
+3. Break it. The `break-it` skill. For local preparation, save the results and stop here.
 4. File. Push and open a real PR, not a draft. Follow `pr.md` in this folder.
 5. Watch. Follow "Watching" below. Fix real findings and failed checks. A fix that changes behaviour goes back through steps 2 and 3 for the changed code.
 6. Read the merge checks below, on the latest head.
@@ -34,7 +43,7 @@ It never covers the yes-list in the core rules.
    - `ask`: do not deploy. Say in the `After merge` section and the report whether the merge deploys, and what needs the user's yes.
 9. Report as the `s-mode` skill's step 6 says.
 
-Stay active from step 1 to step 9. If you end your turn while checks are pending and nothing watches the PR, or while a deploy or other background command is running and, in T3, nothing waits on it with `t3_background_wait`, the work stops, because nobody will prompt you again.
+Stay active until the requested stopping point. If you end your turn while checks are pending and nothing watches the PR, or while a deploy or other background command is running and, in T3, nothing waits on it with `t3_background_wait`, the work stops, because nobody will prompt you again.
 
 Never use `--admin`, `--no-verify`, auto-merge or any bypass, and never push to the default branch. The one exception is the first commit of an empty repo, in the `s-mode` skill's New project flow.
 
@@ -43,14 +52,14 @@ Never use `--admin`, `--no-verify`, auto-merge or any bypass, and never push to 
 Read each one from GitHub, never from memory:
 
 - `gh pr view <pr> --json state,isDraft,baseRefName,headRefOid,mergeable,mergeStateStatus,reviewDecision,statusCheckRollup,labels,title,body`
-- Every changed file: `gh api repos/<owner>/<repo>/pulls/<pr>/files --paginate --jq '.[].filename'`. The `files` field of `gh pr view` stops at 100.
+- Every changed file, including the old path for a rename: `gh api repos/<owner>/<repo>/pulls/<pr>/files --paginate --jq '.[] | .filename, (.previous_filename // empty)'`. The `files` field of `gh pr view` stops at 100.
 - Unresolved review threads, every page: `gh api graphql --paginate -f query='query($o:String!,$r:String!,$n:Int!,$endCursor:String){repository(owner:$o,name:$r){pullRequest(number:$n){reviewThreads(first:100,after:$endCursor){nodes{isResolved} pageInfo{hasNextPage endCursor}}}}}' -F o=<owner> -F r=<repo> -F n=<pr> --jq '[.data.repository.pullRequest.reviewThreads.nodes[] | select(.isResolved | not)] | length'`. Each page prints a count; all must be 0.
 - The repo's instruction file as it is on the default branch: `git show origin/<default branch>:AGENTS.md` (or `CLAUDE.md`). Never the PR's own copy.
 
 All of these hold on the latest head (`headRefOid`):
 
 1. The PR is open, is not a draft, and targets the default branch.
-2. The body's `Proof` section shows rungs 2 to 4 of the `prove` skill passed on this head. With no check command on the head there are no rungs 2 to 4, and `Proof` says so. Its `Review` section shows a break-it round with no open blocker or should. When the diff adds, changes or removes the check command, or a script or make file it runs, `Review` holds a check change verdict of `ok`.
+2. Derive the required rungs from the diff and the trusted `prove` skill. For changes to S Stack itself use the base revision of the rules and skills. Match every applicable rung to valid `Proof` on this head, including a fix’s failing before case. Apply only explicit exceptions, recording skipped evidence separately. Missing, stale or invalid evidence cannot pass. Require `Review` on this head with no open blocker or should, and an `ok` verdict when the check command or anything it runs changes.
 3. Every check on the head has finished and none failed. Skipped and neutral count as passed.
 4. No review asks for changes and no review thread is unresolved.
 5. GitHub reports the PR mergeable, with no conflict. A PR that is behind its base merges without a sync when nothing merged since it left the base touches its files. When the hub is on, `sstack queue turn` decides that. When it is off, compare `git diff --name-only $(git merge-base origin/<default> HEAD) origin/<default>` with the PR's files. When GitHub reports `mergeStateStatus` `BEHIND`, the repo requires up-to-date branches: sync.
@@ -60,19 +69,19 @@ All of these hold on the latest head (`headRefOid`):
 
 ### Holds
 
-A hold is not a failure. It means the merge is the user's call.
+Evaluate holds using the trusted base rules, including both paths of a rename. A user release clears only the named hold. It cannot turn missing proof into a pass.
 
 - The Merge setting is `ready`. When this is the only hold, report the PR ready and do not ask.
 - The repo's instruction file says its PRs are merged by hand.
 - A changed file is an instruction file (`AGENTS.md`, `CLAUDE.md`, `rules/AGENTS.md`), is anything under `.claude/` or `.agents/` (skills, agents, commands, hooks, settings), is under `.github/workflows/`, or is a path the repo's instruction file marks as held. A PR never merges itself under rules it changed. The one exception is the feature map, `.claude/skills/verify/features/`, which UI PRs update as the `prove` skill says.
+- For S Stack itself (the base checkout supplies S Stack’s `rules/AGENTS.md` and `skills/ship/SKILL.md`), also hold changes under `skills/`, `rules/`, `hooks/` or `.claude-plugin/`, and changes to `plugin.json`. Include additions, deletions and moves. These extra paths do not hold unrelated repos.
 - The PR has the `hold` label, or its title holds "stop-gap" or "[do not merge]".
-- The change touches prompts, model calls or the evals, and the proof holds no eval result.
 
 ### What to do
 
 - All pass: merge.
 - Checks still running: keep the watch on and end your turn.
-- A check fails: fix it and go round again. If you cannot, turn the PR into a draft, add "[do not merge]" to the title, put the results in the body, and report.
+- A check or required proof fails: fix it and go round again. If you cannot, turn the PR into a draft, add "[do not merge]" to the title, put the results in the body, and report.
 - A hold: remove the watch. Ask the user as the `s-mode` skill's "Stop only for" says. The question holds the PR link, the hold reasons, what a merge will do, and your recommendation. Merge only after their yes.
 
 ## Watching
@@ -95,7 +104,7 @@ A hold is not a failure. It means the merge is the user's call.
 
 Branch each PR off the default branch and build them side by side. Start a PR on top of another open PR only when that base PR's design has settled: its break-it round has no open blocker or should, or it merged. Each fix to an unsettled base would flow up the stack and need a new review on every PR above it.
 
-A PR is ready when its own full check passed on its head, its break-it round has no open blocker or should, and nothing holds it. Ready PRs merge as a batch, by the Merge queue setting:
+A PR is ready when proof, review and all pre-queue checks pass on its head. Check the queue turn immediately before merge. Ready PRs merge as a batch, by the Merge queue setting:
 
 - `batch`: PRs whose changed files overlap merge in the order they were ready, which is the order they entered the queue. The later one syncs on the earlier, passes its check again, and gets a break-it round on the overlap before it merges. PRs with no overlap merge back to back with no sync. When the hub is on, `sstack queue batch` lists the PRs that hold a turn, the overlap pairs and their order. Each still merges only after its own `sstack queue turn` exits 0.
 - `serial`: one PR at a time, in the order they were ready. Each PR syncs with the default branch before it merges; `sstack queue turn` asks for that when the hub is on. When the hub is off, sync every other open branch after each merge and run its check again.
@@ -114,6 +123,6 @@ Where the host offers a native merge queue, prefer it to `sstack queue`. It test
 
 1. Turn on "Require merge queue" in a ruleset or branch protection rule for the default branch.
 2. Add `merge_group:` next to `pull_request:` in every workflow that runs a required check. Without it, queued PRs wait for checks that never run.
-3. Skip `sstack queue enter`, `wait` and `turn`: the host's queue orders the PRs. After the PR's own checks pass, run `gh pr merge <pr>` with no `--auto`. That puts it in the queue. Run before the checks pass, it turns on auto-merge, which is banned. `--admin` skips the queue and is banned too. Keep the watch on until GitHub reports it merged, then run `sstack queue done` when the hub is on.
+3. Skip `sstack queue enter`, `wait` and `turn`: the host's queue orders the PRs. After every merge check above passes and no hold remains, run `gh pr merge <pr>` with no `--auto`. That puts it in the queue. Run before the checks pass, it turns on auto-merge, which is banned. `--admin` skips the queue and is banned too. Keep the watch on until GitHub reports it merged, then run `sstack queue done` when the hub is on.
 
 GitHub offers it on public repos owned by an organization, and on private ones under Enterprise Cloud. A repo owned by a personal account has none, so it uses `sstack queue`. The cost: each PR runs its full check again on the queue's temporary branch, and when a PR ahead fails, the runs behind it are thrown away and run again. Those are paid CI minutes on a private repo. Switching it on changes the repo's settings and can cost money, so it needs the user's yes.

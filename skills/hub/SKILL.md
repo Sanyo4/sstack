@@ -75,7 +75,7 @@ A turn with no `sstack` command for 45 minutes moves on. `queue turn` tells you 
 
 - After a pause, fetch, then run `sstack catchup`. It lists the PRs merged since your branch left the default branch that touched your files or areas. Read them, then sync.
 - Run `sstack session pause --note "<why>"` when you stop for a long time. Your claims stand.
-- Run `sstack session done` only when all your PRs have merged or closed. It releases your claims, leaves the queue, voids the numbers you did not use and closes your branches. After it, the tool refuses your new claims, numbers, queue places and pause until you run `sstack session start <name>` again. While any PR is still open, held or blocked, pause instead.
+- Run `sstack session done` only when all your PRs have merged or closed. It releases your claims, leaves the queue, voids the numbers you did not use and closes your branches. After it, the tool refuses your new claims, numbers, queue places and pause until you run `sstack session start <name>` again. While work is prepared locally or any PR is open, held or blocked, pause instead. Resume a prepared branch with `session start` before filing.
 
 ## The lead's calls
 

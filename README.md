@@ -4,19 +4,24 @@ How I build with coding agents. Nine skills and one page of core rules, in plain
 
 ## Choose models
 
-**Mixed** is the default. Start in Claude Code on Opus 5.6 high in T3 Code. The lead, designer, architect and builders use Opus 5.6 high. GPT-6.3 Astra high is the second angle: it reviews every code change and judges the screenshots. Gemini 4 Neon high takes a second review seat and handles copy and research. Sonnet 5.6 high handles scoped changes. Haiku 5.5 medium scouts and runs tests.
+**Mixed** is the default. Start in Codex on GPT-6.3 Astra high in T3 Code. Astra orchestrates. Claude Opus 5.6 high handles architecture, design and multi-step builds. Fresh Astra reviewers check code and judge screens independently of the lead. Gemini 4 Neon high takes a second review seat and handles copy and research. Sonnet 5.6 high handles scoped changes. Haiku 5.5 medium scouts and runs tests.
 
 When Antigravity runs out of usage, Mixed carries on without it. Its review seat stays empty, and the lead does the copy and research. No other model takes a second turn in its place.
 
-Say **“Use Codex for this task”** for Astra high on every role, including both seats on a risk review. Say **“Use Mixed”** or **“Use mix”** to select Mixed explicitly. The choice travels with the task. The runtime you start in does not change it: a Mixed task started in Codex moves to an Opus lead.
+Say **“Use Codex for this task”** for Astra high on every role, including both seats on a risk review. Say **“Use Mixed”** or **“Use mix”** to select Mixed explicitly. The choice travels with the task. Both start on Astra high. The choice determines who does the work and reviews it.
 
-The rules in one breath: restate the goal and the smallest change. Fix the class of bug, not the case. Prove it on the real thing. Let adversaries try to break it. Ship it as a PR. Route each job to the model that is best at it.
+## Working with S Stack
+
+- **“Why is status slow?”** gets an investigation in the current allowed session. **“Quickly fix status”** gets a small change with the usual proof and review. A named runtime still wins.
+- **“Prepare only”** keeps the commits, proof and review local, even on failure. **“File a PR”** publishes it after refreshing stale evidence. **“Hold”** opens a PR and stops before merge. A deadline applies to the whole task and never authorizes publication.
+- To guide product copy, name an approved writing sample in the repo’s instruction file. Both writer and critic use it. For narrated feedback, include the recording. Reviewers tie observations to timestamps and disclose any missing audio.
+- Proof covers ordinary actions that may have slowed down, recordings with and without reduced motion for motion changes, and comparable conditions for evals. Missing proof blocks readiness. Material limitations come first in the report.
 
 ## Skills
 
 | Skill | Say | What it does |
 |---|---|---|
-| `s-mode` | "s-mode", "full send" | Takes any code change from the request to a merged PR: restate, pick a flow, build, prove, ship |
+| `s-mode` | "s-mode", "full send" | Chooses the flow by intent and carries a change to the requested stopping point |
 | `ship` | "ship it", "full stop", "babysit" | Files the PR, watches checks and bots, and merges when every merge check passes |
 | `prove` | "prove it", "verify" | The proof ladder, from a reproduction to screenshots judged by a second model |
 | `break-it` | "break it", "review this PR" | Adversarial review where a finding counts only when a run proves it |
@@ -109,7 +114,7 @@ To override the Runtime choice without editing the clone, put the setting in you
 
 ## Guardrails
 
-The skills tell the agent never to push to the default branch, skip hooks or force a merge. Two things back that up outside the prompt.
+S Stack holds changes to its own active skills, hooks, instructions and plugin configuration for human review. The skills tell the agent never to push to the default branch, skip hooks or force a merge. Two things back that up outside the prompt.
 
 On GitHub, protect the default branch: require a pull request and passing checks. A rule there holds whatever an agent tries. Protected branches on a private repo need a paid GitHub plan.
 
