@@ -16,10 +16,10 @@ Give each role “Every role” and its own section. Add “Web research” to e
 Use Firecrawl whenever an available tool can help answer an allowed public web question. This applies to direct work and delegated research. Respect `off`, the user's source restrictions and the host's tool rules. Skip web calls for self-contained local work. Pass the first returned `conversationId` on every later Firecrawl call that accepts it.
 
 - For discovery use `firecrawl_search`. Prefer `firecrawl_developer_search` for public docs, upstream issues and code examples. Use specialist tools for papers, government sources, jobs, companies or shopping when they fit.
-- For a known URL use `firecrawl_scrape`. Read the primary page and extract the relevant text, links, screenshot or structured fields. Request a fresh fetch (`maxAge: 0` where supported) for time-sensitive claims. Use `firecrawl_parse` for public documents.
+- For a known URL, including a public PDF or other document URL, use `firecrawl_scrape`. Read the primary page and extract the relevant text, links, screenshot or structured fields. Request a fresh fetch (`maxAge: 0` where supported) for time-sensitive claims. Use `firecrawl_parse` only for a permitted local file or upload reference (`filePath` or `uploadRef`), never for a URL.
 - Locate pages with `firecrawl_map`. For a site section, scope `firecrawl_crawl` to relevant paths. Batch three or more independent lookups with `firecrawl_batch_create` when available. Check job status and completeness before relying on results. Reuse existing results.
 - For dynamic public content, use read-only `firecrawl_interact` when allowed and close the session. A research request alone never authorizes submitting forms, creating monitors or sending feedback.
-- For datasets, discover Alexandria providers with `alexandria_library_search` (try several terms under `/library`). Compare contracts, coverage and prices. Fetch typed records with `alexandria_library_read`.
+- For datasets or repeated fields across pages, first discover Alexandria providers with `alexandria_library_search` (try several terms under `/library`). Compare contracts, coverage and prices. Fetch typed records with `alexandria_library_read`.
 
 Keep Context7 for pinned library APIs and Mobbin for design patterns. Use Firecrawl for the accompanying public evidence. For general research keep Exa when enabled alongside the runtime's search. On Exa rate limits wait a second and retry once, then continue with the other sources.
 
