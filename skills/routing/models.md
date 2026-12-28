@@ -6,11 +6,11 @@ The `routing` table says which model runs each role. This file holds the reasons
 
 Codex starts on GPT-6.3 Astra high. T3 calls the model `gpt-6.3-astra` and the effort option `reasoningEffort`. Set it to `high` explicitly when selecting the model. Check both fields before inheriting the session's settings.
 
-In Mixed, Opus handles orchestration, design and building. Astra is the second angle: it reviews the code and judges the screenshots, so the model that checks the work is not the one that made it. In Codex, Astra handles every role. Keep independent reviewers even when they share a model. The Claude and Gemini notes below apply only to roles routed to those vendors.
+Mixed and Codex share the same Astra high lead. Preserve the selected runtime explicitly. In Mixed, Opus designs and builds, and fresh Astra sessions review code and judge screens. In Codex, Astra handles every role. Reviewers work independently of the lead and builders in both modes.
 
 ## Claude
 
-- Opus 5.6 (released 2026-12-21, 1M context, 128K output) is the default: same price as Opus 5.5, and far ahead of it on coding (code index at high: 59.0 against 44.0). Its API default effort is medium, so set `high` explicitly. It can start calling tools before it states a plan. It can refuse on biology, cybersecurity, cryptanalysis and LLM pretraining work.
+- Opus 5.6 (released 2026-12-21, 1M context, 128K output) is the default Claude builder: same price as Opus 5.5, and far ahead of it on coding (code index at high: 59.0 against 44.0). Its API default effort is medium, so set `high` explicitly. It can start calling tools before it states a plan. It can refuse on biology, cybersecurity, cryptanalysis and LLM pretraining work.
 - Sonnet 5.6 (released 2026-12-21) is the speed and cost pick, at Sonnet 5.5's price. Its API default effort is now medium, so set `high` explicitly. T3 no longer lists Sonnet 5.5 or Opus 5.5.
 - Haiku 5.5 (released 2026-10-07) is the cheapest and fastest, about 20x cheaper than Sonnet on prompts up to 100K tokens. It is the first Haiku with effort (default medium), and has a 1M context, 128K output and a June 2026 knowledge cutoff. It is far ahead of Haiku 4.5 and close to Sonnet on computer and browser use (OSWorld 72.4% against Sonnet 5.5's 83.9% and Haiku 4.5 15.7%) and on knowledge work (Humanity's Last Exam with tools 57.4% against Sonnet 5.5's 64.5%). It is weak at agentic coding (Terminal-Bench 39.2% against Sonnet 5.5's 70.6%), and Anthropic says Sonnet and Opus stay the better choice there. So Haiku reads, runs, classifies and reports; it does not write code. Its safety classifiers can refuse, including on benign security code, and there is no fallback model: send a refused task to a Sonnet role.
 - Fable 5.2 (released 2026-11-09) is the top tier: 2x the Opus price, up to 30% faster than Fable 5.1, 1M context, 128K output. Anthropic says to start most work with Opus 5.6 and move up to Fable for demanding reasoning, or when Opus 5.6 at higher effort still falls short. On the index below, Opus 5.6 high scores above Fable 5.2 high for about a fifth of the cost per task; Fable 5.2 also works well as a planner or orchestrator over cheaper models. It carries extra safeguards for biology, cybersecurity and LLM R&D (refusal categories `cyber`, `bio`, `frontier_llm`, `reasoning_extraction`, `general_harms`). If it refuses, drop back to Opus at high.
@@ -68,7 +68,7 @@ Neon high uses about 2.3 times the tokens of Opus 5.6 high per task (102.8K agai
 
 ### Effort notes
 
-1. Opus roles run at high: the owner set this on 2026-11-10. The lead runs at high too: the owner set this on 2026-11-23. On 2026-11-25 the owner raised worker to Sonnet high; Sonnet 5.6 keeps that level. On 2026-12-22 the owner made Opus 5.6 high the Mixed default, with Astra as the second angle. Haiku roles stay at medium. Do not drop Haiku to low to save money: its guide says low makes it skip searches and checks and stop early in long prompts, and medium already costs very little.
+1. Opus roles run at high: the owner set this on 2026-11-10. The lead runs at high too: the owner set this on 2026-11-23. On 2026-11-25 the owner raised worker to Sonnet high; Sonnet 5.6 keeps that level. On 2026-12-28 the owner chose GPT-6.3 Astra high to orchestrate Mixed. Opus 5.6 high retains design, architecture and multi-step builds. Haiku roles stay at medium. Do not drop Haiku to low to save money: its guide says low makes it skip searches and checks and stop early in long prompts, and medium already costs very little.
 2. Fable 5.2 defaults to high on the API, and Anthropic's guide puts most of its gain at high for hard coding, research and long unattended runs (code index 53.5 at high, 53.9 at max). On 2026-11-09 the owner set the architect to high.
 
 ### Checking a new model
@@ -78,8 +78,8 @@ A model alias (`opus`, `sonnet`) follows the newest model. Pin a full ID (for ex
 ## Gemini
 
 - S Stack uses Gemini 4 Neon on Antigravity (`gemini-4-neon`). Its thinking level is `thought_level`: `low`, `medium`, `high` or `xhigh`. There is no `max`, so `xhigh` is the top of the ladder.
-- In Mixed, Neon explains the numbers from `skills/prove/measure.mjs` independently of the Astra screenshot judge. Haiku runs the measurement script.
-- In the routing table Neon runs at high. With Antigravity as the only vendor, every role runs on Neon: scout and runner at medium, the rest at high.
+- In Mixed and Claude Code, reserve Neon for writing. Opus researches. In Mixed, Haiku runs `skills/prove/measure.mjs` and separate Astra reviewers judge the screen, explain measurements and critique copy. Ordinary code review uses Astra. Risk review adds an independent Opus seat.
+- In the routing table Neon runs at high. When the user explicitly chooses Antigravity as the only vendor, every role runs on Neon: scout and runner at medium, the rest at high.
 
 ### Where a level is real
 

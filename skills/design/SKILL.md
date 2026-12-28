@@ -19,14 +19,14 @@ A page that repeats itself overwhelms, even when every line on it is true. Say a
 
 - Context needed to decide is never cut. It moves to the lowest place that is still in view when the person acts: the group's heading, or the pane for the row in hand. Say it there once. For each decision, name the evidence the person needs; it must be on screen when they act.
 - Exceptions first. When most items in a list are routine, fold the routine ones behind one line with a count and one bulk action, and show only the items that need a person. The folded line says what it hides, and the bulk action can be undone.
-- At most two levels of disclosure: the row, then its pane. A third level, such as a dialog opened from a pane, needs a reason in the PR.
+- At most two levels of disclosure: the row, then its pane. A third level, such as a dialog opened from a pane, needs a reason in `Proof`.
 - Nothing a person needs is reachable only on hover. Touch has no hover, and 30 rows are 30 hovers. Hover may repeat what focus, a press or the pane already shows.
 
 ## Decisions
 
 A decision is any point where the person chooses: an option, a value, a confirm.
 
-- At most 3 controls per decision in view. More needs a reason in the PR. Name the recommended option. Pre-select it only when there is evidence for it.
+- At most 3 controls per decision in view. More needs a reason in `Proof`. Name the recommended option. Pre-select it only when there is evidence for it.
 - A pre-filled judgement shows where it came from and, when the system has one, how sure it is. A suggestion the person would confirm, that is wrong in a way the screen could not show, is a finding.
 
 The numbers in this skill (3 rows, 3 controls, 2 levels, one screen) are tunable defaults, not laws. Each marks where research and past walks found people slow down or get lost. Change one for a product in its repo's instruction file, with the reason.
@@ -64,24 +64,26 @@ The web names above are for a web UI. On another surface, use that platform's ow
 
 ## How to design a screen
 
-Use this method for every build or change that touches a UI. The mock comes before the build. In Mixed and Codex, the lead designs the screen or briefs the `architect` as designer using the `routing` table. Research, copy and review go where the `routing` skill sends them.
+Use this method for every build or change that touches a UI. The mock comes before the build. In Mixed the lead orchestrates and briefs the `architect` as designer. In Codex the lead designs the screen or briefs the `architect`. Research, copy and review go where the `routing` skill sends them. Whoever designs or builds a screen never gives the verdict on it.
 
-1. Check the plan three ways: a design critique (hierarchy, consistency, usability), a UX copy pass (every string earns its place, under the rules above), and an accessibility review (contrast, keyboard, focus, touch target size, screen reader names). Use the runtime's design critique, UX copy and accessibility skills when it has them. If not, do the three checks yourself.
-2. Look at how real apps solve the same screen before you design it. Dispatch `researcher` with the screen's job in one sentence and the platform, or do this step yourself when the `routing` skill drops that role. Ask for patterns with their sources, never for a design.
+1. Check the plan three ways: a design critique (hierarchy, consistency, usability), a UX copy pass (every string earns its place, under the rules above), and an accessibility review (contrast, keyboard, focus, touch target size, screen reader names). Use the runtime's design critique, UX copy and accessibility skills when it has them. If not, do the three checks yourself. They improve the draft. They are not the verdict, which comes from the reviewers after the build.
+2. Look at how real apps solve the same screen before you design it. Dispatch `researcher` with the screen's job in one sentence and the platform. Ask for patterns with their sources, never for a design.
    - If the Mobbin setting in the core rules is `use` and the session lists the Mobbin tools, the brief says to use them: search screens, flows and sections for the same job; save each pick worth citing to one collection per screen, made or found by name; add a note to each pick on what to take from it; and return the collection's contents with links.
    - Otherwise (the setting is `off`, or the session lists no Mobbin tools), the brief asks for web search instead, and your report says the research used web search and why.
    - Never describe a screen you did not open. A pattern with no source is left out.
 3. Fit the product's own design language. Read the brand and design docs that the repo's instruction file names before you propose anything. If it names none, read the existing screens and shared components, and match them.
 4. Judge the whole page, not one component. Show the component inside the real page, with whatever sits above and below it. A part that looks right alone can clash with what sits under it, and the fix is often to merge the two.
 5. Give each page one purpose. Check every proposal against the product's page map, and do not repeat one page's job on another.
-6. Show the full page as a mock in the real app frame, that the user can open in a browser. Cite the saved picks it draws on. If the user asked to review the mock, post it and stop as the `s-mode` skill "Stop only for" says. Otherwise post it, and build from it. The words on it follow the Copy setting in the core rules. With `lead`, the user is not asked about wording.
+6. Show the full page as a mock in the real app frame, that the user can open in a browser. Cite the saved picks it draws on. If the user asked to review the mock, post it and stop as the `s-mode` skill "Stop only for" says. Otherwise post it, and build from it. To post is to show it in the thread, never to publish it. The words on it follow the Copy setting in the core rules. With `lead`, the user is not asked about wording.
 7. A role or another session cannot see this skill. Do step 2 before you brief it, and put the findings in the brief, so the role dispatches nobody. Write steps 1 and 3 to 6 into the brief of any role that builds or changes UI, with "Say it once", "Decisions" and their checks, and the other rules of this skill that the work touches.
 
-After the build, prove it with the `prove` skill rung 6: the page measured, screenshots of the real page judged with vision against the goal and the approved mock, and the numbers explained, by a separate critic when the routing table has one. When a person decides something on the screen, also climb rung 7: walk the flow as the user, decide each step from the screen alone, and record what each decision cost.
+After the build, prove it with the `prove` skill rung 6: the page measured, screenshots of the real page judged with vision against the goal and the mock by a fresh reviewer, and the numbers explained by a separate critic. When motion changed, the reviewer also gets a recording of a real interaction and one with reduced motion on. When a person decides something on the screen, also climb rung 7: walk the flow as the user, decide each step from the screen alone, and record what each decision cost.
 
 ## Copy a customer reads
 
 Copy a customer reads never casts them as late or holding things up, however soft the words. State the facts (a state, a chip, a count) and cut sentences that nudge or remind.
+
+When the user or the repo supplies a short human-written sample or approved passages, put the same sample in the brief of the copy writer and of the copy critic. Ask the critic which line sounds out of place beside it, and why. The sample sets the voice. It is not a source of facts, and it approves nothing: new words still follow the Copy setting, and legal text and emails the product sends by itself still need the user's yes. Leave out a sample that holds a customer's private text or that the vendor may not see. With no sample, use the product's existing copy. Never write one yourself and call it human.
 
 ## Patterns to avoid
 
@@ -111,3 +113,4 @@ Run these on the real page during the `prove` skill rung 6.
 12. For each folded group, write down what you expect inside from its line alone, then open it. A mismatch fails. The line says what it hides, and its bulk action can be undone.
 13. Five-second check: look at only the first screen and say what the page is for and what to do first. A wrong answer fails.
 14. Measure the page with `measure.mjs` in the `prove` skill's folder, at the largest count and the real viewport, on the change and, where the page exists there, on the default branch. Put the numbers in `Proof`. A rise in any number but the data repeat ratio needs a stated reason. Checks 4 and 6 read their lists from it.
+15. When scrolling, dragging, a transition or an animation changed, watch the recordings from `prove` rung 6. The motion must settle, and the idle hint must stop after the first interaction. With reduced motion on, there is no nudge or bob, and the still state reads on its own.

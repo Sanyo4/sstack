@@ -4,6 +4,8 @@ Rules for the title, the body and the comments of a PR that the `ship` skill fil
 
 ## Before you open it
 
+For local preparation, use the body format below in the local note and stop before any publishing action. In either case, inspect every new helper in the diff. Keep it for a lasting caller, a regression test or a documented manual use. Leave exploratory scripts in the task’s temporary directory and user files untouched.
+
 1. Look for an existing PR for the branch before you open one. If one exists, update it.
 2. Read the diff against the default branch. Its contents must match the goal and nothing else.
 
@@ -27,12 +29,12 @@ A stop-gap has "stop-gap" in the title. That holds it for the user.
 | `Why` | The problem in the user's words, then the fix in a sentence or two. No list of files. |
 | `What changed` | The change in a few lines. |
 | `Invariant` | Fixes only. The invariant, how many paths it covers, the path table in short. What was deleted. |
-| `Proof` | One line per rung climbed, with the head commit it ran on. For a fix, the failing output and the passing output, a few lines each. |
+| `Proof` | One line per required rung with its result, head commit and evidence link. Name any skipped checks and the applicable exception. Include the ordinary action’s cost when affected. For a fix, the failing output and the passing output, a few lines each. |
 | `Review` | The break-it seats and rounds, and each blocker and should with its outcome: fixed, declined with the user's answer, or dropped. |
 | `Risk` | What could break and for whom. The switch name and its default, if there is one. Each problem the change could open, and how it is closed. |
 | `After merge` | Whether the merge deploys, as far as the repo shows. Each step that needs the user's yes, such as a manual deploy, a migration or turning on a switch. |
 
-Start `Why` from the problem, not from an inventory of the change.
+Start `Why` with any fact that changes the decision, then the user’s problem.
 
 - Weak: "Removed implicit carry-over from every new-thread entry point. Deleted three helpers."
 - Better: "My default was ignored when I started a new thread. Now the default always applies."

@@ -40,12 +40,7 @@ For UI, the rule goes in one shared component or library, not in each screen. Wi
 
 ## When you delegate the fix
 
-A role or another session sees only its brief. It does not know this skill unless the brief carries it.
-
-- For a fix or a new rule, the brief also carries: the invariant in one sentence; the close-the-loop rule in your own words; and "list every writer or path and mark each one: follows the rule, or fixed here". Never ask for items of the same invariant to be left "out of scope" or "for later". A reply that marks a path of the same invariant "out of scope", "still open" or "for later" is not done: that path is an open item, and the brief goes back.
-- Ask for every new problem the change could open, with its fix folded in.
-- A report that lists a same-class path as "still open", "follow-up" or "out of scope" is not finished. Send it back. Do not move it to the backlog, a ticket or a later PR.
-- This covers only paths of the same invariant. Anything else found on the way (a new feature, a better screen, a different bug) goes to the repo's backlog.
+Use the fix brief in `routing` and include the close-the-loop rule above. The role sees only its brief. Send back open paths of the same invariant. Unrelated findings go to the repo’s backlog.
 
 ## Signs a fix is a stop-gap
 

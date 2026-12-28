@@ -37,7 +37,7 @@ The body has these sections, in this order. Each comes from what the interview f
 
 - `## Launch`: the exact command that starts the app for verification, and how to tell it is ready, such as a log line or a prompt. Launch reaches a usable state from an empty data dir, migrations and seed data included. Ready means usable, not only that a process answers. For a short-lived CLI there is no server: Launch builds the binary or installs dependencies once, and each drive starts in its own isolated session.
 - `## Doctor`: one read-only check that answers "is this instance worth driving?": the process is up, the build is current, the port is ours, sign-in is valid. Run it first, and again whenever anything looks off.
-- `## Drive`: the harness recipe with real selectors and commands from this repo, not examples. Prefer stable handles (accessible names, data attributes, prompt strings, routes) over coordinates and tab order.
+- `## Drive`: the harness recipe with real selectors and commands from this repo, not examples. Prefer stable handles (accessible names, data attributes, prompt strings, routes) over coordinates and tab order. For a frequent action, give the command that counts its work or times it. For a UI with motion, give the commands that record an interaction and turn reduced motion on.
 - `## Data`: see the next section. Required.
 - `## Evidence`: what to capture for a proof and where it goes. The proof standards: use the real user path, not internal setters or test-only endpoints; capture the action and the resulting state, not only the final screen; check side effects (files written, rows inserted, messages queued) as well as what is visible; mock only where a production boundary already isolates the outside system. When the safe path is a dry run or a test mode, check by observation what it skips (files, network, git refs). Some dry runs still touch the network.
 - `## Cleanup`: how to stop what the run started. Never kill by process name. Kill what you started. Cleanup removes instances and scratch state, never the evidence. Evidence survives in the place the skill names.
@@ -50,8 +50,8 @@ The body has these sections, in this order. Each comes from what the interview f
 1. Which database, storage and outside services a verification run talks to, and whether any of them is shared with production.
 2. What data a run creates, and where: the tables, files, queues or accounts, and the name or prefix that marks a row or file as made by a run.
 3. What data a run may touch, and what it must never touch.
-4. How synthetic data is made (seed command, fixture, factory) and how it is removed. Cleanup runs the removal.
-5. Whether screenshots and logs can hold real customer data. Only evidence that cannot may go into a PR.
+4. How synthetic data is made (seed command, fixture, factory) and how it is removed. Cleanup runs the removal. Name the safe test input for each field that reaches outside the app: the test account, a reserved address such as `name@example.com`, the provider's test card.
+5. Whether screenshots, recordings and logs can hold real customer data. Only evidence that cannot may go into a PR.
 
 If the instance holds real customer data and the section names no synthetic scope, a run stops and asks the user. If the run writes to a live service, that is on the yes-list: record the user's standing decision here, with its date.
 
@@ -101,7 +101,7 @@ Edit only the verify skill's own folder: `SKILL.md`, `features/` and its scripts
 5. Triage. A wrong or missing description is drift: fix it. Working behaviour the harness cannot drive is a harness gap: fix it, under the Helpers rule. Behaviour that is broken is a product gap: report it to the user and keep it out of this PR.
 6. Ship or stop. Say which outcome it was:
    - `clean`: every feature had source and live coverage, and nothing needs to change. No branch, no PR.
-   - `changed`: one PR of proven corrections, filed through the `ship` skill. Read every changed file again first.
+   - `changed`: one PR of proven corrections, filed through the `ship` skill. Read every changed file again first. When the request is prepare-only, keep them as local commits and file nothing.
    - `blocked`: coverage could not finish, or a proven fix could not ship safely. Say exactly what blocked it.
 
 Keep short run notes (features covered, unreachable preconditions, drift found, outcome) outside git.
