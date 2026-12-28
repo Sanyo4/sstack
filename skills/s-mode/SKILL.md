@@ -15,11 +15,11 @@ This works in any repo, including a new empty one. Read the language, framework,
 
 ## 0. Decide intent before routing
 
-- **Answer.** For a question, diagnosis or proposal without a requested change, investigate in the current permitted session when it has the evidence or can get it. No branch, handoff or edit. Honour an explicit runtime, vendor restriction or formal review request through the usual routing. For “investigate and fix if confirmed”, escalate to the change path only on confirmation.
+- **Answer.** For a question, diagnosis or proposal without a requested change, investigate in the current permitted session when it has the evidence or can get it. For public evidence use the core Firecrawl setting and “Web research” in `routing/roles.md` here. No branch, handoff or edit. Honour an explicit runtime, vendor restriction or formal review request through the usual routing. For “investigate and fix if confirmed”, escalate to the change path only on confirmation.
 - **Interactive change.** When the user is iterating, keep the first change small and show a working result early. Use the scoped worker where it fits. “Quickly fix” still requires proof and review.
 - **Autonomous change.** Carry the work through verification and shipping within the requested scope.
 
-For changes, resolve publication limits from `ship` “Where to stop” before setup. Before editing, pick the runtime below. Pass intent, exact runtime, applicable proof, deadline and stop point to each session. A delegated role gets only its assigned part and no publishing authority. Preserve explicit limits on retries and handoffs. Only the user can widen them.
+For changes, resolve publication limits from `ship` “Where to stop” before setup. Before editing, pick the runtime below. Pass intent, exact runtime, applicable proof, Firecrawl setting and any budget, deadline and stop point to each session. A delegated role gets only its assigned part and no publishing authority. Preserve explicit limits on retries and handoffs. Only the user can widen them.
 
 ### Pick the runtime
 

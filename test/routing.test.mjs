@@ -46,7 +46,7 @@ test('automatic routing uses Neon only for the copy writer', () => {
 
 test('every Mixed, Codex and Claude Code assignment resolves to a dispatch target and an isolated role brief', () => {
   const sections = roles.split(/^## /m).slice(1).map(text => text.split('\n')[0]);
-  for (const name of ['Every role', 'Full check', 'Code checks']) assert.ok(sections.includes(name), name);
+  for (const name of ['Every role', 'Full check', 'Code checks', 'Web research']) assert.ok(sections.includes(name), name);
   for (const [, role, mixed, codex, claude] of table) {
     if (role !== 'this session') assert.ok(sections.includes(role), role);
     for (const name of [mixed, codex, claude].flatMap(cell => cell.split(' + '))) assert.ok(targets.has(name), name);
