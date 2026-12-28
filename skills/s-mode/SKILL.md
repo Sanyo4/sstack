@@ -25,7 +25,7 @@ For changes, resolve publication limits from `ship` “Where to stop” before s
 
 Use the core rules (`~/.sstack/rules/AGENTS.md`) and the `routing` skill. Pick once for the whole task. Use the request or lead's explicit choice, otherwise the Runtime setting. Treat `mix` as `mixed`. The runtime a session starts in does not change the choice.
 
-Keep only choices allowed by Vendors and the repo's restrictions. Mixed needs Claude and Codex in T3, and runs without Antigravity when it is out, as `routing` says. Codex needs only Codex. For `ask`, offer the allowed choices once in order of preference (Mixed, Codex, Claude Code, Antigravity). With one choice, use it. If the selected choice is blocked, explain why and ask before switching. Direct questions to your lead when you have one.
+Keep only choices allowed by Vendors and the repo's restrictions. Mixed needs Claude and Codex in T3, and runs without Antigravity when it is out, as `routing` says. Codex needs only Codex. For `ask`, offer the allowed choices once in order of preference (Mixed, Codex, Claude Code, Antigravity). With one choice, use it unless that would select Antigravity without an explicit request or setting. In that case ask first. If the selected choice is blocked, explain why and ask before switching. Direct questions to your lead when you have one.
 
 Match this session against the lead row, including model and effort. If it matches, continue here. Otherwise use the handoff in `routing`, carrying the request and the exact Runtime choice, then stop. If you cannot hand off, say which session is needed.
 

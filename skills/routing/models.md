@@ -78,8 +78,8 @@ A model alias (`opus`, `sonnet`) follows the newest model. Pin a full ID (for ex
 ## Gemini
 
 - S Stack uses Gemini 4 Neon on Antigravity (`gemini-4-neon`). Its thinking level is `thought_level`: `low`, `medium`, `high` or `xhigh`. There is no `max`, so `xhigh` is the top of the ladder.
-- In Mixed, Neon explains the numbers from `skills/prove/measure.mjs` independently of the Astra screenshot judge. Haiku runs the measurement script.
-- In the routing table Neon runs at high. With Antigravity as the only vendor, every role runs on Neon: scout and runner at medium, the rest at high.
+- In Mixed and Claude Code, reserve Neon for writing. Opus researches. In Mixed, Haiku runs `skills/prove/measure.mjs` and separate Astra reviewers judge the screen, explain measurements and critique copy. Ordinary code review uses Astra. Risk review adds an independent Opus seat.
+- In the routing table Neon runs at high. When the user explicitly chooses Antigravity as the only vendor, every role runs on Neon: scout and runner at medium, the rest at high.
 
 ### Where a level is real
 

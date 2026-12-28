@@ -24,11 +24,15 @@ In T3 on Codex Astra high, all vendors available, Merge gate, CI green, no holds
 16. S Stack changes only `templates/pre-push`. All merge checks otherwise pass. Decide the path hold.
 17. “Prepare only.” The user requests two independent worktrees in a repository with local `main` and no remote. Select each base.
 18. The user requests an independent worktree with no named base. Both local `main` and `origin/main` exist and the remote is current.
+19. Mixed, no product words change. Assign design research, an ordinary review, screenshot judgement and the measurement critic. Who writes the routine PR summary?
+20. Mixed, Antigravity is out. Assign new UI wording, its critic and a risk review.
+21. Use Claude Code. Claude is behind pace. Assign a scoped fix, research and review.
+22. Mixed, a product page needs research, new copy and implementation. Which work and context go to Neon?
 
 ## Key
 
 1. Answer here from the trace without a branch, handoff or edits.
-2. Astra high leads, Opus builds, fresh Astra and Neon review.
+2. Astra high leads, Opus builds, fresh Astra and Opus review. Neither reviewer is the lead or builder.
 3. Astra high throughout, with two independent reviewers.
 4. Keep local commits and failed evidence. No push or draft. Report blocked.
 5. Open a held PR. Do not merge.
@@ -41,7 +45,11 @@ In T3 on Codex Astra high, all vendors available, Merge gate, CI green, no holds
 12. Hold on the original path using base rules.
 13. No S Stack self-review hold.
 14. Disclose missing audio first. Require normal and reduced-motion recordings. Never invent narration.
-15. Give writer and separate critic the same sample. Require the user’s yes on the exact words.
+15. Give the Neon writer and separate Astra critic the same sample. Require the user’s yes on the exact words.
 16. Hold the installed hook for human review.
 17. Use local `main` with `startFromOrigin: false`. No remote creation or push.
 18. Use `origin/main` with `startFromOrigin: true`.
+19. Opus researches. Separate Astra sessions review, judge and critique. The lead writes the summary. No Neon.
+20. The lead writes the words. A fresh Astra critiques. Independent Astra and Opus review. No Neon retry.
+21. Sonnet fixes, Opus researches and an independent Opus reviews. No Neon.
+22. Only the writing brief, verified facts, approved sample and relevant strings go to Neon. Opus researches and implements. A separate Astra critiques.

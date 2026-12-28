@@ -11,24 +11,26 @@ Use the task's Runtime choice throughout. For a standalone review or other task 
 
 Each name refers to one model and effort in Dispatch. A plus means two independent seats. In `codex`, every seat, fallback, retry and escalation stays on GPT-6.3 Astra high. In `mixed`, the architect is also the designer. Use that row for UI design and mocks, even on a small change.
 
-| Task | Role | Mixed | Codex | Claude Code or Antigravity |
-|---|---|---|---|---|
-| Lead (orchestrator) | this session | Astra | Astra | Opus for Claude Code, Neon for Antigravity |
-| Design, architecture, planning a large build, system-wide fixes, hardest problems or two failed builds | architect | Opus | Astra | Fable |
-| Multi-step work, migrations, refactors, long runs, charts, spreadsheets, diagrams and financial models | builder | Opus | Astra | Opus or Neon by pace |
-| Code review, audit, break-it default panel | reviewer | Astra + Neon | Astra | Neon |
-| Code review, break-it risk panel | reviewer | Astra + Neon | Astra + Astra | Neon + Opus |
-| Judge screens and recordings (rung 6), walk a flow (rung 7) or judge evals (rung 8) | reviewer | Astra | Astra | Opus |
-| Explain page measurements (rung 6) or critique product words before lead approval | reviewer | Neon | Astra | Neon |
-| One scoped change with a clear done condition | worker | Sonnet | Astra | Sonnet, or Neon when Claude is behind pace |
-| UI copy, docs, PR descriptions, release notes and client drafts | copy | Neon | Astra | Neon |
-| Research, comparisons, current facts and design patterns | researcher | Neon | Astra | Neon |
-| Bulk reading, grep, log summaries and classification | scout | Haiku | Astra | Haiku |
-| Tests, builds, scripts, UI click-throughs and page measurement | runner | Haiku | Astra | Haiku |
+| Task | Role | Mixed | Codex | Claude Code | Antigravity |
+|---|---|---|---|---|---|
+| Lead (orchestrator) | this session | Astra | Astra | Opus | Neon |
+| Design, architecture, planning a large build, system-wide fixes, hardest problems or two failed builds | architect | Opus | Astra | Fable | Fable |
+| Multi-step work, migrations, refactors, long runs, charts, spreadsheets, diagrams and financial models | builder | Opus | Astra | Opus | Opus or Neon by pace |
+| Code review, audit, break-it default panel | reviewer | Astra | Astra | Opus | Neon |
+| Code review, break-it risk panel | reviewer | Astra + Opus | Astra + Astra | Opus + Opus | Neon + Opus |
+| Judge screens and recordings (rung 6), walk a flow (rung 7) or judge evals (rung 8) | reviewer | Astra | Astra | Opus | Opus |
+| Explain page measurements (rung 6) or critique product words before lead approval | reviewer | Astra | Astra | Opus | Neon |
+| One scoped change with a clear done condition | worker | Sonnet | Astra | Sonnet | Sonnet, or Neon when Claude is behind pace |
+| Product copy and requested writing or editing | copy | Neon | Astra | Neon | Neon |
+| Research, comparisons, current facts and design patterns | researcher | Opus | Astra | Opus | Neon |
+| Bulk reading, grep, log summaries and classification | scout | Haiku | Astra | Haiku | Haiku |
+| Tests, builds, scripts, UI click-throughs and page measurement | runner | Haiku | Astra | Haiku | Haiku |
 
-In `mixed`, Astra orchestrates and Opus handles design, architecture and multi-step builds. Dispatch fresh reviewers for code and visual proof. The lead never counts as an independent seat. Keep the copy critic separate from the writer, even when both run on one model. The code review panels apply only to code review. Each proof or copy check gets its own reviewer as listed.
+In `mixed`, Astra orchestrates and Opus designs, researches and handles multi-step builds. Each review seat, visual judgement, measurement critique and copy critique uses a fresh session. Neither the lead nor an author counts as an independent reviewer, even when the model matches. The panels apply only to code review.
 
-Only the last column uses pace. Compare the share of weekly usage left with the share of the week left for each plan, from the user's numbers. A vendor is behind pace when the former is lower. For builders, take the vendor further ahead of pace. For workers, switch only when Claude is behind. Without numbers take the first model. Report the numbers behind any pace decision.
+In `mixed` and `claude`, reserve Neon for writing or editing copy. The lead writes routine reports and PR summaries. Dispatch the writer only for product words or a requested writing deliverable. Split research, implementation and critique out of writing tasks. Give Neon just the writing brief, verified facts, relevant strings and permitted voice sample. Never route other work to Neon on retry, escalation or quota pressure.
+
+Only an explicit `antigravity` choice uses the last column. Never select it as a fallback. For its pace choices compare weekly usage left with the share of the week left, from the user's numbers. Builders use the vendor further ahead of pace. Workers switch only when Claude is behind. Without numbers take the first model. Report the numbers behind any pace decision.
 
 See `models.md` for model notes.
 
@@ -66,14 +68,10 @@ With the `antigravity` choice, when Claude is excluded or cannot be reached, use
 
 ### When Antigravity is out
 
-Antigravity is out when the user says its usage has run out, when a Neon role fails on a usage limit, when Vendors or the repo excludes it, or when the runtime cannot reach it. Then run the rest of the task without it. Do not ask, do not retry it, and do not put another model in its place. This covers every Runtime choice except `antigravity`, where Neon is the lead: there, say so and ask. Only a cell that lists Neon changes, so the Codex column stays as it is.
+If the user reports exhausted usage, a Neon role hits a quota, the vendor is excluded or the runtime cannot reach it, stop using Neon for the rest of the task.
 
-- A cell that lists Neon with a plus keeps its other seat, so that code review panel becomes one seat. Verify and keep any finding a failed Neon seat already returned.
-- A cell that lists Neon with an "or" uses its other model, which also finishes a change that a failed Neon role left half done.
-- A cell that lists only Neon has no role. Wherever a skill says to dispatch it, the lead does that step itself: it writes the copy, does the research and reads the page measurements. If the lead designed or built the screen, send the measurements to the existing screenshot reviewer as `prove` directs. A check that needs a second pair of eyes is skipped: nobody critiques the product words, and the lead approves them.
-- The default code review panel in the Claude Code column is the one exception, because a review cannot have zero seats. Opus takes it, as one seat.
-
-A dropped seat is not an open item and does not hold a PR. Name the dropped roles once, in the report and in the PR's `Review` or `Proof` section.
+- In Mixed and Claude Code the lead finishes any needed copy. Keep the separate critic and every other assignment. No retry or extra seat. Mention the fallback once when used.
+- Codex already runs without Neon. For an explicit Antigravity task, tell the user the lead is unavailable and ask before switching.
 
 ## Whole tasks
 

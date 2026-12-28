@@ -27,7 +27,7 @@ When the command or a script it runs changes, compare the two before you dispatc
 
 Use the `risk` panel when the diff touches sign-in, money, permissions, data loss or concurrency, changes a rule that every agent or step follows, or you judge it risky. Otherwise use `default`.
 
-Load the `routing` table and use the code review row for that panel and the task's Runtime choice. Each listed seat is a separate `reviewer` with its own checkout, even when two seats use the same model. No seat designed or built the change. Give each seat a local commit it can reach, or the full `git diff --binary` with the new files. Never push only to share code with a seat. Dispatch all seats in one message. When Antigravity is out, its seat is dropped, not refilled, as the `routing` skill says.
+Load the `routing` table and use the code review row for that panel and the task's Runtime choice. Each listed seat is a separate `reviewer` with its own checkout, even when two seats use the same model. No seat designed or built the change. Give each seat a local commit it can reach, or the full `git diff --binary` with the new files. Never push only to share code with a seat. Dispatch all seats in one message.
 
 If every seat is the same model family, say so in the output: the review had no model diversity.
 

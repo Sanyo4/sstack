@@ -11,7 +11,8 @@ const roles = read('skills/routing/roles.md');
 const rules = read('rules/AGENTS.md');
 const rows = routing.split('\n').filter(line => line.startsWith('| '))
   .map(line => line.slice(1, -1).split('|').map(cell => cell.trim()));
-const table = rows.filter(row => row.length === 5 && row[0] !== 'Task');
+const header = rows.find(row => row[0] === 'Task');
+const table = rows.slice(rows.indexOf(header) + 1, rows.findIndex(row => row[0] === 'Name'));
 const targets = new Map(rows.filter(row => row.length === 3 && row[2].startsWith('`{'))
   .map(([name, , json]) => [name, JSON.parse(json.slice(1, -1))]));
 
@@ -22,7 +23,7 @@ test('Mixed and Codex share the Astra lead and handoff, while keeping distinct b
   assert.deepEqual(assignments('builder'), [['Opus', 'Astra']]);
   assert.deepEqual(assignments('worker'), [['Sonnet', 'Astra']]);
   assert.deepEqual(table.filter(row => row[0].startsWith('Code review')).map(row => row.slice(2, 4)),
-    [['Astra + Neon', 'Astra'], ['Astra + Neon', 'Astra + Astra']]);
+    [['Astra', 'Astra'], ['Astra + Opus', 'Astra + Astra']]);
   const { providerInstanceId, model, options } = targets.get('Astra');
   assert.equal(providerInstanceId, 'codex');
   assert.equal(model, 'gpt-6.3-astra');
@@ -31,12 +32,24 @@ test('Mixed and Codex share the Astra lead and handoff, while keeping distinct b
   assert.deepEqual(handoffs, [{ instanceId: providerInstanceId, model, options }]);
 });
 
-test('every Mixed and Codex assignment resolves to a dispatch target and an isolated role brief', () => {
+test('automatic routing uses Neon only for the copy writer', () => {
+  for (const row of table) assert.equal(row.length, header.length, row[0]);
+  for (const name of ['Mixed', 'Codex', 'Claude Code']) {
+    const column = header.indexOf(name);
+    assert.ok(column >= 2, name);
+    const neonRoles = table.filter(row => row[column].includes('Neon')).map(row => row[1]);
+    assert.deepEqual(neonRoles, name === 'Codex' ? [] : ['copy'], name);
+  }
+  assert.equal(table.find(row => row[1] === 'researcher')[2], 'Opus');
+  assert.equal(table.find(row => row[0].includes('critique product words'))[2], 'Astra');
+});
+
+test('every Mixed, Codex and Claude Code assignment resolves to a dispatch target and an isolated role brief', () => {
   const sections = roles.split(/^## /m).slice(1).map(text => text.split('\n')[0]);
   for (const name of ['Every role', 'Full check', 'Code checks']) assert.ok(sections.includes(name), name);
-  for (const [, role, mixed, codex] of table) {
+  for (const [, role, mixed, codex, claude] of table) {
     if (role !== 'this session') assert.ok(sections.includes(role), role);
-    for (const name of [...mixed.split(' + '), ...codex.split(' + ')]) assert.ok(targets.has(name), name);
+    for (const name of [mixed, codex, claude].flatMap(cell => cell.split(' + '))) assert.ok(targets.has(name), name);
   }
 });
 
