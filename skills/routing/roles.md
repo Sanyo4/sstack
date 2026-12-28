@@ -17,7 +17,7 @@ Exercise the changed behaviour with related tests or the real command. A syntax 
 
 ## Full check
 
-Run each assigned check once in the background, sequentially. In T3 register the task with `t3_background_wait` before ending your turn. Respect check slots. If the hub is off, use the repo command. With `sstack run-check`, only “Took check slot” or “Already inside a check slot” means it ran. Then use its exit code. Otherwise try `sstack status`. If unavailable or failing, run the repo command once and report the fallback. If healthy and stopped while waiting for a slot, retry in the background. For any other failure to start, report it to the lead.
+Run each assigned check once in the background, sequentially. In T3 pass the returned task ID to `t3_background_wait` before ending your turn. If already finished, read the result. Never invent an ID. Respect check slots. If the hub is off, use the repo command. With `sstack run-check`, only “Took check slot” or “Already inside a check slot” means it ran. Then use its exit code. Otherwise try `sstack status`. If unavailable or failing, run the repo command once and report the fallback. If healthy and stopped while waiting for a slot, retry in the background. For any other failure to start, report it to the lead.
 
 ## builder
 

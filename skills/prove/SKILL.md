@@ -7,7 +7,7 @@ description: Use before any change is called done, before a PR is filed, and whe
 
 Proof is something you watched happen in this session: command output, a reproduction, a screenshot you looked at. A green mocked test does not prove that the screen works. "It compiles" proves nothing.
 
-CI is slow. Local proof comes first, and CI confirms it.
+For rung 4, reuse an equivalent green full check on this exact head when available. CI never replaces a real-surface run. Keep the hub’s local check requirement when it applies.
 
 Proof covers the conditions the change will really meet: the ordinary case as well as the edge, a real user's amount of data, the tools and access the real run has. When a condition differed, say which one and which claim stays open. Missing, stale or invalid evidence does not pass its rung.
 
@@ -52,7 +52,7 @@ A monorepo or a mixed repo adds a root `check` script or a `check` make target a
 
 ## Rung 5: run it
 
-1. Find the repo's verify skill at `.claude/skills/verify/SKILL.md`. If there is none, write one first, as `verify-skill.md` in this folder says. A repo with a UI and no verify skill cannot pass rung 5.
+1. Load the verify skill for the real surface. Reuse it in this session unless it changed. Find it at `.claude/skills/verify/SKILL.md`. If there is none, write one first, as `verify-skill.md` in this folder says. A repo with a UI and no verify skill cannot pass rung 5.
 2. Find the feature files whose `paths` match the diff. Read them. They name the entry points and the end states.
 3. Run the skill's Doctor step. A proof against a stale build is not proof.
 4. Drive every entry point the feature file lists that the change can affect, and the success, cancel, error and empty paths. Use the real user path: clicks, keys, routes, commands. An internal function or a test-only endpoint is not the proof.
@@ -109,7 +109,7 @@ A result can exist and still prove nothing about the claim. Set up the compariso
 2. Preflight. Before a batch, have each participant use the capability the task depends on, such as a shell command or a file edit, in a disposable fixture. A tool on the list can still be unusable. Never grant extra access only to match another run: narrow the claim, or leave that participant out.
 3. For a prompt, a skill or an instruction, run behaviour scenarios. Each has a request, a fixture and the action you expect, written down before the run.
    - Cover the case that led to the change, one more case where the rule should apply, and one counterexample where it should stay silent.
-   - Run the same cases on base and head in separate fresh sessions with matching context. Keep expected answers hidden. Isolate cases that could influence one another. Keep it in a disposable fixture with safe test inputs, so no scenario can publish, pay, send or delete for real.
+   - Run the same cases on base and head in separate fresh sessions with matching context. Keep expected answers hidden. Retain redacted traces. When tuning, vary one factor at a time and reserve unseen cases for the final check. Isolate cases that could influence one another. Keep it in a disposable fixture with safe test inputs, so no scenario can publish, pay, send or delete for real.
    - Judge what the agent did, not what it said it would do. Repeat a scenario whose result varies, and report the count.
    - Reading the new text, or a test that greps for its wording, is not an eval.
 4. Read the run records for drift. If an unintended difference could change the result, mark that comparison invalid, say why, and rerun only the affected cases. An invalid case is neither a pass nor a fail. Keep the valid results apart from it, and give no total or ranking that needs it. A case that failed on its merits is a fail, never invalid.

@@ -45,7 +45,7 @@ Assemble each brief as `roles.md` directs. Check the Vendors setting and repo re
 | Haiku | Claude Haiku 5.5 medium | `{"providerInstanceId":"claudeAgent","model":"claude-haiku-5-5","options":{"effort":"medium"}}` |
 | Fable | Claude Fable 5.2 high | `{"providerInstanceId":"claudeAgent","model":"claude-fable-5-2","options":{"effort":"high"}}` |
 
-For T3, read `orchestrator_capabilities` once before the first delegation or model selection. Check the provider, model ID and effort option. Use a native agent for a same-provider role that can inherit the requested settings and share the checkout. Use `delegate_task` for cross-provider roles, explicit settings or a separate checkout (`isolation: "worktree"` for a builder or break-it seat). In Antigravity inside T3, always use `delegate_task` for roles.
+For T3, read `orchestrator_capabilities` once before the first delegation or model selection. Check the provider, model ID and effort option. Use a native foreground agent for a same-provider role that can inherit the requested settings and share the checkout (Claude `Agent` with `run_in_background: false`). Use `delegate_task` for background work, cross-provider roles, explicit settings or a separate checkout (`isolation: "worktree"` for a builder or break-it seat). In Antigravity inside T3, always use `delegate_task` for roles.
 
 | S Stack role | T3 `role` |
 |---|---|
@@ -77,7 +77,7 @@ A dropped seat is not an open item and does not hold a PR. Name the dropped role
 
 ## Whole tasks
 
-A whole task needs a lead that can route, review and ship. Keep it here if the lead row matches, including effort. When a separate session is needed, use `t3_thread_launch` only when the user and host allow a new thread. Otherwise tell the user which session is needed. A child role cannot take over shipping.
+A whole task needs a lead that can route, review and ship. Keep the current task here if the lead row matches, including effort. Independent parallel PRs each need their own lead and worktree. When a separate session is needed, use `t3_thread_launch` only when the user and host allow a new thread. Otherwise tell the user which session is needed. A child role cannot take over shipping.
 
 - For a new independent change use `workspaceStrategy` `{ type: "worktree", baseRef: "origin/<default branch>", startFromOrigin: true }`. Keep read-only work in the project root. Preserve an existing task’s branch and unpublished changes on handoff.
 - Build `modelSelection` from the lead row’s Dispatch target, renaming `providerInstanceId` to `instanceId`. For both Mixed and Codex use `{"instanceId":"codex","model":"gpt-6.3-astra","options":{"reasoningEffort":"high"}}`. Pass the exact Runtime choice, original request, deadline, publication limit, session name and lead thread ID. Follow `s-mode` for questions and reports. If a session settles without a final report, question or active watch or wait, read its thread and send it back to finish.

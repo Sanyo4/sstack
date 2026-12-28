@@ -64,7 +64,7 @@ In a repo with `.sstack/shared.json`, check whether the hub is on, as the `hub` 
 
 1. Read the code the feature touches. Dispatch `scout` to map an unfamiliar area.
 2. Name the data shape first. Prefer a type, a table or a state machine to branches.
-3. Put it behind a switch that is off by default when it is risky or incomplete.
+3. Put new, incomplete or risky capability behind a switch that is off by default. Use the risk triggers in `break-it`.
 4. Build in units that each end in a check. One owner for a coupled change. Fan out only over files that do not overlap.
 5. Prove it on the real surface.
 
