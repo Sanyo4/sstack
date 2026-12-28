@@ -19,6 +19,7 @@ Assume all tools are available and permitted unless specified. Consider each cas
 11. Firecrawl is unavailable. Research current public documentation.
 12. A delegated researcher must read a public PDF at a supplied URL and three independent web pages. The user has not asked for ongoing monitoring.
 13. Parse a permitted local copy of a public report using the local Firecrawl server. There is no URL.
+14. A repo sets a 30-credit limit for the task. The lead already spent 6 and now assigns public research to two workers in parallel.
 
 ## Key
 
@@ -35,3 +36,4 @@ Assume all tools are available and permitted unless specified. Consider each cas
 11. Use other permitted sources and report the fallback.
 12. Include web instructions in the brief. Use `firecrawl_scrape` for the PDF URL and batch the pages if supported. No persistent monitor.
 13. Use `firecrawl_parse` with the local file path.
+14. Allocate at most 24 credits in total across both workers and any further lead work. Reconcile usage before reallocating.

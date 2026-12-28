@@ -36,7 +36,7 @@ See `models.md` for model notes.
 
 ## Dispatch
 
-For direct public research, follow “Web research” in `roles.md`. Assemble each brief as that file directs. Pass the effective Firecrawl setting through roles and whole-task handoffs, including `off`. If the user sets a total budget, divide the remaining credits across parallel briefs and reconcile usage before reassigning any. Check the Vendors setting and repo restrictions before sending any code. Never use a blocked vendor. If Antigravity is out, follow "When Antigravity is out". If any other required model or effort is unavailable, tell the lead or user which one and ask before changing the selection.
+For direct public research, follow “Web research” in `roles.md`. Assemble each brief as that file directs. Pass the effective Firecrawl setting through roles and whole-task handoffs, including `off`. For any effective task budget, including repo limits, divide the remaining credits among the lead and parallel roles. Pass each only its allocation and reconcile usage before reassigning credits. Check the Vendors setting and repo restrictions before sending any code. Never use a blocked vendor. If Antigravity is out, follow "When Antigravity is out". If any other required model or effort is unavailable, tell the lead or user which one and ask before changing the selection.
 
 | Name | Model and effort | T3 `delegate_task` target |
 |---|---|---|
